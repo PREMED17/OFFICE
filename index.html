@@ -9,10 +9,6 @@
   <meta name="apple-mobile-web-app-title" content="PREMED ORDER">
   <title>ระบบออเดอร์ by PREMED</title>
 
-  <!-- หากอัปโหลดไฟล์โลโก้บริษัท (เช่น logo.png) ไว้ในคลังเดียวกัน ลบคอมเมนต์ 2 บรรทัดล่างออกได้เลย -->
-  <!-- <link rel="icon" type="image/png" href="logo.png"> -->
-  <!-- <link rel="apple-touch-icon" href="logo.png"> -->
-
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <style>
@@ -51,10 +47,7 @@
       color: #ffffff;
       transition: opacity 0.35s ease;
     }
-    #splash.hide {
-      opacity: 0;
-      pointer-events: none;
-    }
+    #splash.hide { opacity: 0; pointer-events: none; }
     .spinner {
       width: 40px;
       height: 40px;
@@ -66,6 +59,40 @@
     .splash-title { font-size: 18px; font-weight: 600; letter-spacing: 0.3px; }
     .splash-sub { font-size: 13px; opacity: 0.85; }
     @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* แถบโหลดสั้นๆ ระหว่างเช็ก GPS เงียบๆ (คนเปิดไว้จะเห็นแวบเดียวแล้วเข้าฟอร์มเลย) */
+    #gpsSilentLoader {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.35);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+    }
+    #gpsSilentLoader.show { display: flex; }
+    .loader-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      color: #0f172a;
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+    }
+    .mini-spin {
+      width: 18px;
+      height: 18px;
+      border: 3px solid #cbd5e1;
+      border-top-color: #0f9d58;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
 
     .overlay-modal {
       position: fixed;
@@ -89,7 +116,7 @@
       padding: 24px 20px 20px;
       box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
       text-align: center;
-      animation: popIn 0.22s ease-out;
+      animation: popIn 0.2s ease-out;
     }
     @keyframes popIn {
       from { opacity: 0; transform: translateY(10px) scale(0.97); }
@@ -111,18 +138,8 @@
     .modal-icon.warn { background: #fef3c7; color: #d97706; }
     .modal-icon.line { background: #e8f0fe; color: #1a73e8; }
 
-    .modal-title {
-      font-size: 18px;
-      font-weight: 700;
-      color: #0f172a;
-      margin-bottom: 8px;
-    }
-    .modal-desc {
-      font-size: 14px;
-      color: #475569;
-      line-height: 1.55;
-      margin-bottom: 14px;
-    }
+    .modal-title { font-size: 18px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+    .modal-desc { font-size: 14px; color: #475569; line-height: 1.55; margin-bottom: 14px; }
     .modal-guide {
       display: none;
       text-align: left;
@@ -146,11 +163,7 @@
       margin-bottom: 14px;
     }
 
-    .btn-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
+    .btn-stack { display: flex; flex-direction: column; gap: 9px; }
     .btn {
       width: 100%;
       border: none;
@@ -198,6 +211,14 @@
     <div class="splash-sub">กำลังเชื่อมต่อระบบ...</div>
   </div>
 
+  <!-- โหลดเงียบๆ ระหว่างเช็ก GPS อัตโนมัติ -->
+  <div id="gpsSilentLoader">
+    <div class="loader-pill">
+      <div class="mini-spin"></div>
+      <span>🛰️ กำลังตรวจสอบตำแหน่ง GPS...</span>
+    </div>
+  </div>
+
   <!-- ด่านแจ้งเตือนกรณีเปิดจากแชต LINE -->
   <div id="lineModal" class="overlay-modal">
     <div class="modal-card">
@@ -216,11 +237,11 @@
     </div>
   </div>
 
-  <!-- หน้าต่างขออนุญาต GPS (จะเด้งเฉพาะตอนกดปุ่ม "📍 บันทึกเข้าพบ" ในระบบ) -->
+  <!-- หน้าต่างเตือน GPS (จะเด้งเฉพาะตอนที่ปิด/บล็อก/จับ GPS ไม่ได้เท่านั้น) -->
   <div id="gpsModal" class="overlay-modal">
     <div class="modal-card">
-      <div id="gpsIcon" class="modal-icon">📍</div>
-      <div id="gpsTitle" class="modal-title">ขออนุญาตใช้งานตำแหน่ง (GPS)</div>
+      <div id="gpsIcon" class="modal-icon warn">⚠️</div>
+      <div id="gpsTitle" class="modal-title">ยังไม่ได้รับพิกัด GPS</div>
       <div id="gpsDesc" class="modal-desc">
         เปิดใช้งาน GPS เพื่อให้การบันทึกเข้าพบลูกค้าและคำนวณระยะทางทำงานได้แม่นยำครับ
       </div>
@@ -228,7 +249,7 @@
       <div id="gpsGuide" class="modal-guide"></div>
       <div class="btn-stack">
         <button type="button" id="btnAllowGps" class="btn btn-primary" onclick="requestTopLevelGps()">
-          📍 เปิดใช้งาน GPS และบันทึกเข้าพบ
+          🔄 เปิดแล้ว ลองจับ GPS อีกครั้ง
         </button>
         <button type="button" id="btnSkipGps" class="btn btn-ghost" onclick="skipGpsModal()">
           ข้ามไปกรอกโดยไม่ใช้ GPS
@@ -245,11 +266,12 @@
   ></iframe>
 
   <script>
-    // ลิงก์ Web App (/exec) ของ Google Apps Script
+    // ⚠️ ตรวจสอบให้ตรงกับลิงก์ Web App (/exec) ล่าสุดใน Apps Script
     const GAS_BASE_URL = "https://script.google.com/macros/s/AKfycbx8_qPK_Oy6dcfSaGWMsU-E-fTkb_nzhBxvo_WitzGnHe-Tpz94JwXsUTUIeBvW6i-R/exec";
 
     const iframe = document.getElementById("appFrame");
     const splash = document.getElementById("splash");
+    const gpsLoader = document.getElementById("gpsSilentLoader");
     const gpsModal = document.getElementById("gpsModal");
     const lineModal = document.getElementById("lineModal");
 
@@ -260,7 +282,7 @@
 
     let activeModalSource = null;
     let activeModalReqId = null;
-    let lastGpsFailReason = "";
+    let lastGpsFailCode = "GPS_OFF";
 
     function hideSplash() {
       splash.classList.add("hide");
@@ -282,9 +304,6 @@
     iframe.src = GAS_BASE_URL + buildForwardQuery();
     setTimeout(hideSplash, 8500);
 
-    // =========================================================================
-    // 🛡️ จัดการกรณีเปิดลิงก์จากในแชต LINE
-    // =========================================================================
     function checkLineInAppBrowser() {
       if (!isLineBrowser) return false;
       const currentUrl = window.location.href.split("#")[0];
@@ -307,22 +326,6 @@
       lineModal.classList.remove("show");
     }
 
-    // =========================================================================
-    // 📍 หน้าต่างถาม GPS (จะเปิดเมื่อได้รับสัญญาณจากปุ่ม "บันทึกเข้าพบ" ในแอปเท่านั้น)
-    // =========================================================================
-    function resetGpsModalUi() {
-      lastGpsFailReason = "";
-      const iconEl = document.getElementById("gpsIcon");
-      iconEl.className = "modal-icon";
-      iconEl.textContent = "📍";
-      document.getElementById("gpsTitle").textContent = "ขออนุญาตใช้งานตำแหน่ง (GPS)";
-      document.getElementById("gpsDesc").innerHTML = "เปิดใช้งาน GPS เพื่อให้การบันทึกเข้าพบลูกค้าและคำนวณระยะทางทำงานได้แม่นยำครับ";
-      document.getElementById("gpsGuide").style.display = "none";
-      document.getElementById("gpsGuide").innerHTML = "";
-      document.getElementById("btnAllowGps").textContent = "📍 เปิดใช้งาน GPS และบันทึกเข้าพบ";
-      setGpsUiBusy(false, "");
-    }
-
     function setGpsUiBusy(busy, msg) {
       document.getElementById("btnAllowGps").disabled = busy;
       const statusEl = document.getElementById("gpsStatus");
@@ -335,6 +338,7 @@
     }
 
     function finishGpsModalAndReply(payload) {
+      gpsLoader.classList.remove("show");
       gpsModal.classList.remove("show");
       if (activeModalSource) {
         try {
@@ -354,7 +358,7 @@
         lat: null,
         lng: null,
         accuracy: null,
-        status: lastGpsFailReason ? (lastGpsFailReason + " (กดข้าม)") : "ผู้ใช้กดข้ามไม่ใช้ GPS",
+        status: lastGpsFailCode || "GPS_OFF",
         capturedAt: Date.now()
       });
     }
@@ -365,6 +369,7 @@
       const descEl = document.getElementById("gpsDesc");
       const guideEl = document.getElementById("gpsGuide");
       const btnAllow = document.getElementById("btnAllowGps");
+      const isBrave = !!(navigator.brave && navigator.brave.isBrave);
 
       iconEl.className = "modal-icon warn";
       iconEl.textContent = "⚠️";
@@ -374,21 +379,23 @@
       let guideHtml = "";
 
       if (err && err.code === 1) {
-        lastGpsFailReason = "ไม่อนุญาตสิทธิ์ GPS";
+        lastGpsFailCode = "DENIED";
         reason = "เบราว์เซอร์ยังไม่ได้รับอนุญาตให้เข้าถึงตำแหน่ง";
-        guideHtml = isIOS
-          ? "<b>📱 วิธีเปิดบน iPhone (Safari):</b><br>1. แตะไอคอน <b>กอ / ตั้งค่าหน้าเว็บ</b> ที่ช่องลิงก์ด้านล่าง → <b>การตั้งค่าเว็บไซต์</b> → <b>ตำแหน่งที่ตั้ง</b> เลือก <b>อนุญาต</b><br>2. ตรวจสอบที่ <b>การตั้งค่าเครื่อง → ความเป็นส่วนตัว → บริการหาตำแหน่งที่ตั้ง → เว็บไซต์ Safari</b>"
-          : "<b>📱 วิธีเปิดบน Android (Chrome):</b><br>1. แตะรูป <b>ตั้งค่า / แม่กุญแจ</b> ด้านหน้าช่องลิงก์ → <b>สิทธิ์</b> → เปิด <b>ตำแหน่ง (Location)</b><br>2. เปิดสวิตช์ <b>ตำแหน่ง (GPS)</b> บนแถบด้านบนของมือถือ";
+        if (isIOS) {
+          guideHtml = "<b>📱 วิธีเปิดบน iPhone (Safari):</b><br>1. แตะไอคอน <b>กอ / ตั้งค่าหน้าเว็บ</b> ที่ช่องลิงก์ → <b>การตั้งค่าเว็บไซต์</b> → <b>ตำแหน่งที่ตั้ง</b> เลือก <b>อนุญาต</b><br>2. เช็กที่ <b>การตั้งค่าเครื่อง → ความเป็นส่วนตัว → บริการหาตำแหน่งที่ตั้ง → เว็บไซต์ Safari</b>";
+        } else if (isBrave) {
+          guideHtml = "<b>🦁 วิธีเปิดบน Android (Brave):</b><br>1. แตะรูป <b>สิงโตสีส้ม (Shields)</b> มุมขวาช่องลิงก์แล้วปิด Shields สำหรับเว็บนี้<br>2. หรือเปลี่ยนไปเปิดด้วย <b>Google Chrome</b> แทนจะเสถียรที่สุดครับ";
+        } else {
+          guideHtml = "<b>📱 วิธีเปิดบน Android (Chrome):</b><br>1. แตะรูป <b>ตั้งค่า / แม่กุญแจ</b> ด้านหน้าช่องลิงก์ → <b>สิทธิ์</b> → เปิด <b>ตำแหน่ง (Location)</b><br>2. เปิดสวิตช์ <b>ตำแหน่ง (GPS)</b> บนแถบด้านบนของมือถือ";
+        }
       } else if (err && err.code === 2) {
-        lastGpsFailReason = "ปิด GPS เครื่อง / หาสัญญาณไม่พบ";
+        lastGpsFailCode = "GPS_OFF";
         reason = "สัญญาณ GPS ของเครื่องปิดอยู่ หรืออยู่จุดอับสัญญาณ";
         guideHtml = "<b>💡 วิธีแก้ไข:</b> ลากแถบด้านบนของมือถือลงมาเปิด <b>ตำแหน่ง (Location / GPS)</b> แล้วกดลองใหม่อีกครั้งครับ";
-      } else if (err && err.code === 3) {
-        lastGpsFailReason = "จับสัญญาณ GPS ไม่ทัน";
-        reason = "หมดเวลาจับสัญญาณ GPS (พื้นที่อับสัญญาณ)";
-        guideHtml = "<b>💡 คำแนะนำ:</b> สามารถกดลองจับใหม่อีกครั้ง หรือกดข้ามไปกรอกเข้าพบก่อนได้ครับ";
       } else {
-        lastGpsFailReason = "ปิด GPS";
+        lastGpsFailCode = "GPS_OFF";
+        reason = "จับสัญญาณ GPS ไม่ทัน (พื้นที่อับสัญญาณ)";
+        guideHtml = "<b>💡 คำแนะนำ:</b> สามารถกดลองจับใหม่อีกครั้ง หรือกดข้ามไปกรอกเข้าพบก่อนได้ครับ";
       }
 
       descEl.innerHTML = `<b style="color:#b45309;">${reason}</b><br>เปิด GPS แล้วลองใหม่ หรือกดข้ามไปกรอกข้อมูลก่อนได้ครับ`;
@@ -398,12 +405,40 @@
       setGpsUiBusy(false, "");
     }
 
+    // โหมด SMART: แอบจับพิกัดทันที -> ถ้าผ่านเข้าฟอร์มเลย / ถ้าไม่ผ่านค่อยเด้งถาม
+    function runSmartSilentGpsFirst() {
+      lastGpsFailCode = "GPS_OFF";
+      if (!navigator.geolocation) {
+        finishGpsModalAndReply({ ok: false, lat: null, lng: null, accuracy: null, status: "GPS_OFF", capturedAt: Date.now() });
+        return;
+      }
+
+      gpsLoader.classList.add("show");
+
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          finishGpsModalAndReply({
+            ok: true,
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: Math.round(pos.coords.accuracy || 0),
+            status: "OK",
+            capturedAt: Date.now()
+          });
+        },
+        function(err) {
+          gpsLoader.classList.remove("show");
+          showGpsErrorHelp(err);
+          gpsModal.classList.add("show");
+        },
+        { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+      );
+    }
+
+    // เรียกตอนผู้แทนกดปุ่มลองจับ GPS อีกครั้งในหน้าต่างเตือน (User Gesture จริง)
     function requestTopLevelGps() {
       if (!navigator.geolocation) {
-        finishGpsModalAndReply({
-          ok: false, lat: null, lng: null, accuracy: null,
-          status: "เบราว์เซอร์ไม่รองรับ GPS", capturedAt: Date.now()
-        });
+        skipGpsModal();
         return;
       }
 
@@ -417,43 +452,33 @@
             lat: pos.coords.latitude,
             lng: pos.coords.longitude,
             accuracy: Math.round(pos.coords.accuracy || 0),
-            status: "เปิด GPS",
+            status: "OK",
             capturedAt: Date.now()
           });
         },
         function(err) {
           showGpsErrorHelp(err);
         },
-        { enableHighAccuracy: true, timeout: 9000, maximumAge: 0 }
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
       );
     }
 
-    // =========================================================================
-    // 📡 รับคำสั่งจากหน้าแอป (Index.html) เมื่อผู้แทนกดปุ่ม "📍 บันทึกเข้าพบ"
-    // =========================================================================
     window.addEventListener("message", function(event) {
-      if (!event.data || !event.data.type) return;
+      if (!event.data || event.data.type !== "PREMED_OPEN_GPS_MODAL") return;
 
-      if (event.data.type === "PREMED_OPEN_GPS_MODAL") {
-        activeModalSource = event.source;
-        activeModalReqId = event.data.reqId || Date.now();
+      activeModalSource = event.source;
+      activeModalReqId = event.data.reqId || Date.now();
 
-        // ตอบกลับทันทีว่าได้รับคำสั่งแล้ว (แจ้งให้แอปด้านในรอผลจากหน้าต่างนี้)
-        if (event.source) {
-          try {
-            event.source.postMessage({
-              type: "PREMED_GPS_MODAL_ACK",
-              reqId: activeModalReqId
-            }, "*");
-          } catch (e) {}
-        }
-
-        resetGpsModalUi();
-        gpsModal.classList.add("show");
+      if (event.source) {
+        try {
+          event.source.postMessage({ type: "PREMED_GPS_MODAL_ACK", reqId: activeModalReqId }, "*");
+        } catch (e) {}
       }
+
+      // เริ่มจับพิกัดเงียบๆ ก่อนเลย: คนเปิดผ่านฉลุย คนปิดค่อยเด้งถาม
+      runSmartSilentGpsFirst();
     });
 
-    // ตอนเปิดเว็บ: เช็กเฉพาะกรณีเปิดจาก LINE เท่านั้น ไม่เด้งถาม GPS
     checkLineInAppBrowser();
   </script>
 </body>

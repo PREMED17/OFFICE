@@ -64,13 +64,13 @@
       min-height: 100vh;
       min-height: 100dvh;
       padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
-      transition: opacity 0.25s ease, transform 0.25s ease;
     }
 
     #officeLauncher.hidden-view {
-      opacity: 0;
-      pointer-events: none;
-      transform: scale(0.98);
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      z-index: -1 !important;
     }
 
     .launcher-shell {
@@ -295,18 +295,20 @@
     #appWorkspace {
       position: fixed;
       inset: 0;
-      z-index: 5;
+      width: 100%;
+      height: 100%;
+      z-index: 20;
       display: none;
+      overflow: hidden;
       background: #ffffff;
     }
     #appWorkspace.active { display: block; }
 
     .app-frame {
-      position: fixed;
+      position: absolute;
       inset: 0;
       width: 100%;
-      height: 100vh;
-      height: 100dvh;
+      height: 100%;
       border: none;
       display: none;
       visibility: hidden;
@@ -683,6 +685,7 @@
     <span class="dock-grip" id="dockGrip" title="แตะค้างเพื่อลากย้ายตำแหน่ง">⠿</span>
     <button type="button" class="dock-btn dock-home" onclick="backToOfficeLauncher()" title="กลับหน้าเลือกแอป PREMED OFFICE">🏠 OFFICE</button>
     <button type="button" id="btnDockSwitch" class="dock-btn dock-switch" onclick="toggleOtherApp()">📊 HUB</button>
+    <button type="button" id="btnDockDirect" class="dock-btn" onclick="openCurrentAppDirect()" title="เปิดหน้านี้แบบเต็มจอตรง (ไม่ผ่านกรอบ)">↗</button>
   </div>
 
   <!-- Splash ระหว่างโหลดแอปครั้งแรก -->
@@ -826,9 +829,15 @@
     function hideSplash() {
       clearTimeout(splashFallbackTimer);
       splash.classList.add("hide");
-      setTimeout(function() {
-        splash.classList.remove("show");
-      }, 320);
+      splash.classList.remove("show");
+      splash.style.display = "none";
+    }
+
+    function getFinalAppUrl(appKey) {
+      const base = APP_URLS[appKey] || "";
+      if (!base) return "";
+      const fwd = buildForwardQuery();
+      return fwd ? (base + (base.indexOf("?") !== -1 ? "&" + fwd.substring(1) : fwd)) : base;
     }
 
     function openApp(appKey) {
@@ -840,10 +849,16 @@
       currentApp = appKey;
       try { localStorage.setItem(LS_LAST_APP, appKey); } catch (e) {}
 
+      // ปิดหน้า Launcher ออกจาก DOM layout ทันที (display:none) เพื่อไม่ให้ค้างเป็นฟิล์มใสทับ iframe
       launcher.classList.add("hidden-view");
+      launcher.style.display = "none";
       workspace.classList.add("active");
+      workspace.style.display = "block";
       [frameOrder, frameHub, frameExpress].forEach(function(fr) {
-        if (fr) fr.classList.toggle("active", fr === targetFrame);
+        if (!fr) return;
+        const isTarget = (fr === targetFrame);
+        fr.classList.toggle("active", isTarget);
+        fr.style.display = isTarget ? "block" : "none";
       });
 
       btnDockSwitch.textContent = meta.switchLabel;
@@ -851,23 +866,34 @@
       document.title = meta.title + " • PREMED OFFICE";
 
       if (!loadedFrames[appKey]) {
+        splash.style.display = "";
         showSplash(meta.title, "กำลังเชื่อมต่อระบบ...");
         targetFrame.onload = function() {
           loadedFrames[appKey] = true;
           hideSplash();
+          try { targetFrame.focus(); } catch (e) {}
         };
-        const base = APP_URLS[appKey];
-        const fwd = buildForwardQuery();
-        const finalUrl = fwd ? (base + (base.indexOf("?") !== -1 ? "&" + fwd.substring(1) : fwd)) : base;
-        targetFrame.src = finalUrl;
+        targetFrame.src = getFinalAppUrl(appKey);
+      } else {
+        hideSplash();
+        try { targetFrame.focus(); } catch (e) {}
       }
     }
 
     function backToOfficeLauncher() {
+      hideSplash();
       floatingDock.classList.remove("show");
+      workspace.classList.remove("active");
+      workspace.style.display = "none";
       launcher.classList.remove("hidden-view");
+      launcher.style.display = "flex";
       document.title = "PREMED OFFICE";
       updateLastUsedHint();
+    }
+
+    function openCurrentAppDirect() {
+      if (!currentApp || !APP_URLS[currentApp]) return;
+      window.open(getFinalAppUrl(currentApp), "_blank");
     }
 
     function toggleOtherApp() {
@@ -1073,7 +1099,18 @@
     }
 
     window.addEventListener("message", function(event) {
-      if (!event.data || event.data.type !== "PREMED_OPEN_GPS_MODAL") return;
+      if (!event.data) return;
+      if (event.data.type === "PREMED_REFOCUS_IFRAME") {
+        launcher.classList.add("hidden-view");
+        launcher.style.display = "none";
+        hideSplash();
+        const activeFr = document.querySelector(".app-frame.active");
+        if (activeFr) {
+          try { activeFr.focus(); } catch (e) {}
+        }
+        return;
+      }
+      if (event.data.type !== "PREMED_OPEN_GPS_MODAL") return;
 
       activeModalSource = event.source;
       activeModalReqId = event.data.reqId || Date.now();

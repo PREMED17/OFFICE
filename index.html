@@ -654,7 +654,7 @@
       </section>
 
       <footer class="launcher-footer">
-        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.4)</div>
+        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.5 MAX)</div>
         <div>รองรับการปักหมุดหน้าจอโฮม (Chrome / Safari)</div>
       </footer>
     </div>
@@ -694,7 +694,7 @@
     <span class="dock-grip" id="dockGrip" title="แตะค้างเพื่อลากย้ายตำแหน่ง">⠿</span>
     <button type="button" id="btnDockOffice" class="dock-btn dock-office" onclick="backToOfficeLauncher()" title="หน้าออฟฟิศ">🏢</button>
     <button type="button" id="btnDockOrder" class="dock-btn dock-order" onclick="openApp('order')" title="แดชบอร์ด">📋</button>
-    <button type="button" id="btnDockHub" class="dock-btn dock-hub" onclick="openApp('hub')" title="HUB">HUB</button>
+    <button type="button" id="btnDockHub" class="dock-btn dock-hub" onclick="openApp('hub')" title="ฮับ">ฮับ</button>
     <button type="button" id="btnDockExpress" class="dock-btn dock-express" onclick="openApp('express')" title="ออเดอร์ด่วน">⚡</button>
   </div>
 
@@ -896,7 +896,9 @@
           hideSplash();
           try { targetFrame.focus(); } catch (e) {}
         };
-        targetFrame.src = getFinalAppUrl(appKey);
+        if (!targetFrame.getAttribute("src")) {
+          targetFrame.src = getFinalAppUrl(appKey);
+        }
       } else {
         hideSplash();
         try { targetFrame.focus(); } catch (e) {}
@@ -1283,13 +1285,37 @@
     floatingDock.classList.add("show");
     checkLineInAppBrowser();
 
+    // ⚡ SMART PRELOAD: แอบอุ่นเฟรม "ออเดอร์ด่วน" ไว้เบื้องหลังทันทีหลังเปิดหน้า OFFICE 0.6 วิ
+    // พอกดการ์ด ⚡ ออเดอร์ด่วน หรือปุ่มลอย ⚡ จะเด้งขึ้นทันทีโดยไม่ต้องรอโหลดใหม่!
+    function prewarmFrameSilent_(appKey) {
+      try {
+        if (loadedFrames[appKey]) return;
+        const frameMap = { order: frameOrder, hub: frameHub, express: frameExpress };
+        const fr = frameMap[appKey];
+        if (!fr || fr.getAttribute("src")) return;
+        fr.onload = function() {
+          loadedFrames[appKey] = true;
+          if (currentApp === appKey) hideSplash();
+        };
+        fr.src = getFinalAppUrl(appKey);
+      } catch (e) {}
+    }
+
+    let bootedDirect = false;
     try {
       const bootParams = new URLSearchParams(window.location.search);
       const directApp = (bootParams.get("app") || "").toLowerCase();
       if (directApp === "order" || directApp === "hub" || directApp === "express") {
+        bootedDirect = true;
         openApp(directApp);
       }
     } catch (e) {}
+
+    if (!bootedDirect && !isLineBrowser) {
+      setTimeout(function() {
+        prewarmFrameSilent_("express");
+      }, 600);
+    }
   </script>
 </body>
 </html>

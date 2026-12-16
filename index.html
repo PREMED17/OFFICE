@@ -605,12 +605,12 @@
         </button>
 
         <!-- 3. ออเดอร์ด่วน (เตรียมช่องรอไว้สำหรับโหมด ?mode=express) -->
-        <button type="button" class="app-card card-express" onclick="openExpressOrder()">
+        <button type="button" class="app-card card-express" onclick="openApp('express')">
           <div class="card-icon">⚡</div>
           <div class="card-body">
             <div class="card-top-line">
               <span class="card-title">ออเดอร์ด่วน (Express)</span>
-              <span class="card-tag tag-amber">เร็วๆ นี้</span>
+              <span class="card-tag tag-amber">พร้อมใช้งาน</span>
             </div>
             <div class="card-desc">คีย์ออเดอร์หน้างานแบบ Card View นิ้วเดียว ครบทั้งด่าน Overdue, รูปกล่องยา และหัวบิลป๊อปอัป</div>
           </div>
@@ -639,6 +639,14 @@
 
     <iframe
       id="frameHub"
+      class="app-frame"
+      allow="geolocation *; camera *; microphone *; clipboard-read *; clipboard-write *; fullscreen *"
+      allowfullscreen
+      referrerpolicy="no-referrer-when-downgrade"
+    ></iframe>
+
+    <iframe
+      id="frameExpress"
       class="app-frame"
       allow="geolocation *; camera *; microphone *; clipboard-read *; clipboard-write *; fullscreen *"
       allowfullscreen
@@ -728,12 +736,13 @@
     const APP_URLS = {
       order:   "https://script.google.com/macros/s/AKfycbyazJosNqkPYzbbzVZ3ywm-aD_h-clNPuu-lZbUV4H83u2WqRVVm2-2qyOT8ef_cfTf/exec",
       hub:     "https://script.google.com/macros/s/AKfycbxD6t7lpg-1QmlyP3bEc5u8zIUx7mAwsZK0WngrAF_RJD-nk4ni78-EL5BVMr4ba-YA_A/exec",
-      express: "" // ไว้เติมเป็น APP_URLS.order + "?mode=express" เมื่อทำหน้า Express เสร็จ
+      express: "https://script.google.com/macros/s/AKfycbyazJosNqkPYzbbzVZ3ywm-aD_h-clNPuu-lZbUV4H83u2WqRVVm2-2qyOT8ef_cfTf/exec?mode=express"
     };
 
     const APP_META = {
-      order: { title: "DASHBOARD ORDER", switchLabel: "📊 HUB",   other: "hub"   },
-      hub:   { title: "PREMED HUB",      switchLabel: "📋 ORDER", other: "order" }
+      order:   { title: "DASHBOARD ORDER",  switchLabel: "📊 HUB",   other: "hub"   },
+      hub:     { title: "PREMED HUB",       switchLabel: "📋 ORDER", other: "order" },
+      express: { title: "⚡ ออเดอร์ด่วน",    switchLabel: "📋 ORDER", other: "order" }
     };
 
     const LS_LAST_APP = "premed_office_last_app_v1";
@@ -742,6 +751,7 @@
     const workspace    = document.getElementById("appWorkspace");
     const frameOrder   = document.getElementById("frameOrder");
     const frameHub     = document.getElementById("frameHub");
+    const frameExpress = document.getElementById("frameExpress");
     const floatingDock = document.getElementById("officeFloatingDock");
     const btnDockSwitch = document.getElementById("btnDockSwitch");
     const splash       = document.getElementById("splash");
@@ -757,7 +767,7 @@
     const isAndroid = /Android/i.test(ua);
     const isLineBrowser = /Line\//i.test(ua) || /\bLINE\b/i.test(ua);
 
-    const loadedFrames = { order: false, hub: false };
+    const loadedFrames = { order: false, hub: false, express: false };
     let currentApp = "";
     let splashFallbackTimer = null;
     let activeModalSource = null;
@@ -797,9 +807,9 @@
     }
 
     function openApp(appKey) {
-      if (appKey !== "order" && appKey !== "hub") return;
-      const targetFrame = (appKey === "order") ? frameOrder : frameHub;
-      const otherFrame  = (appKey === "order") ? frameHub   : frameOrder;
+      if (!APP_META[appKey]) return;
+      const frameMap = { order: frameOrder, hub: frameHub, express: frameExpress };
+      const targetFrame = frameMap[appKey];
       const meta = APP_META[appKey];
 
       currentApp = appKey;
@@ -807,8 +817,9 @@
 
       launcher.classList.add("hidden-view");
       workspace.classList.add("active");
-      otherFrame.classList.remove("active");
-      targetFrame.classList.add("active");
+      [frameOrder, frameHub, frameExpress].forEach(function(fr) {
+        if (fr) fr.classList.toggle("active", fr === targetFrame);
+      });
 
       btnDockSwitch.textContent = meta.switchLabel;
       floatingDock.classList.add("show");
@@ -820,7 +831,10 @@
           loadedFrames[appKey] = true;
           hideSplash();
         };
-        targetFrame.src = APP_URLS[appKey] + buildForwardQuery();
+        const base = APP_URLS[appKey];
+        const fwd = buildForwardQuery();
+        const finalUrl = fwd ? (base + (base.indexOf("?") !== -1 ? "&" + fwd.substring(1) : fwd)) : base;
+        targetFrame.src = finalUrl;
       }
     }
 
@@ -1059,7 +1073,7 @@
     try {
       const bootParams = new URLSearchParams(window.location.search);
       const directApp = (bootParams.get("app") || "").toLowerCase();
-      if (directApp === "order" || directApp === "hub") {
+      if (directApp === "order" || directApp === "hub" || directApp === "express") {
         openApp(directApp);
       }
     } catch (e) {}

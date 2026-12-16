@@ -1,30 +1,26 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <base target="_top">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>⚡ ออเดอร์ด่วน by PREMED</title>
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PREMED OFFICE">
+  <title>PREMED OFFICE</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/th.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
-  <? if (typeof urlToken !== 'undefined' && urlToken) { ?>
-  <script>window.__PREMED_URL_TOKEN__ = <?!= JSON.stringify(urlToken) ?>;</script>
-  <? } ?>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
 
   <style>
     :root {
-      --bg: #f1f5f9;
+      --bg-dark: #0f172a;
+      --bg-page: #f1f5f9;
       --surface: #ffffff;
       --border: #e2e8f0;
       --text: #0f172a;
-      --sub: #475569;
-      --muted: #64748b;
+      --text-sub: #475569;
+      --text-muted: #64748b;
       --blue: #1a73e8;
       --blue-dark: #1557b0;
       --blue-soft: #eff6ff;
@@ -33,1369 +29,1174 @@
       --green-soft: #ecfdf5;
       --amber: #d97706;
       --amber-soft: #fffbeb;
-      --red: #dc2626;
-      --red-soft: #fef2f2;
-      --radius: 16px;
-      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --shadow-card: 0 6px 24px rgba(15, 23, 42, 0.07);
+      --shadow-float: 0 10px 28px rgba(15, 23, 42, 0.24);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      width: 100%; min-height: 100%;
-      background: var(--bg); color: var(--text);
-      font-family: 'Kanit', -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 14px; overflow-x: hidden;
-    }
-    button, input, select, textarea { font-family: inherit; }
-    .hidden { display: none !important; }
 
-    /* App Shell (Mobile-First Card Column, centered on Tablet/Desktop) */
-    .exp-shell {
+    html, body {
       width: 100%;
-      max-width: 680px;
-      margin: 0 auto;
-      min-height: 100vh;
-      min-height: 100dvh;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-page);
+      font-family: 'Kanit', -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
+      color: var(--text);
+    }
+
+    /* =========================================================================
+       1. LAUNCHER VIEW (PREMED OFFICE — Mobile One-Thumb / Tablet / Desktop)
+       ========================================================================= */
+    #officeLauncher {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(26, 115, 232, 0.14), transparent 42%),
+        radial-gradient(circle at 88% 10%, rgba(15, 157, 88, 0.14), transparent 40%),
+        linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
       display: flex;
       flex-direction: column;
-      padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
+      transition: opacity 0.25s ease, transform 0.25s ease;
     }
 
-    /* Sticky Topbar + Stepper */
-    .exp-topbar {
-      position: sticky; top: 0; z-index: 100;
-      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
-      color: #fff;
-      padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 12px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.16);
-    }
-    .topbar-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .topbar-brand { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; }
-    .topbar-user {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.22);
-      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    #officeLauncher.hidden-view {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.98);
     }
 
-    .stepper {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px;
-    }
-    .step-pill {
-      text-align: center; font-size: 11px; font-weight: 500; padding: 5px 4px;
-      border-radius: 9px; background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.72);
-      cursor: pointer; border: none; transition: 0.15s;
-    }
-    .step-pill.active { background: #fbbc04; color: #0f172a; font-weight: 700; }
-    .step-pill.done   { background: rgba(15, 157, 88, 0.85); color: #fff; font-weight: 600; }
-
-    .exp-content { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-
-    /* Auth Card */
-    .auth-wrap {
-      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
-    }
-    .auth-card {
-      width: 100%; max-width: 390px; background: #fff; border-radius: 20px;
-      padding: 26px 20px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
-      border: 1px solid var(--border); text-align: center;
-    }
-    .field-lbl { display: block; text-align: left; font-size: 12.5px; font-weight: 600; color: var(--sub); margin-bottom: 5px; }
-    .inp {
-      width: 100%; height: 46px; padding: 0 14px; border-radius: 12px;
-      border: 1.5px solid #cbd5e1; background: #fff; font-size: 15px; color: var(--text); outline: none;
-    }
-    .inp:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14); }
-    textarea.inp { height: auto; padding: 10px 14px; min-height: 82px; resize: vertical; }
-
-    /* Search Box */
-    .search-box {
-      position: sticky; top: 96px; z-index: 40;
-      background: rgba(241, 245, 249, 0.94); backdrop-filter: blur(6px);
-      padding: 4px 0 6px;
-    }
-    .search-inp-wrap { position: relative; }
-    .search-inp-wrap input {
-      width: 100%; height: 48px; padding: 0 40px 0 14px; border-radius: 14px;
-      border: 1.5px solid #93c5fd; background: #fff; font-size: 15px;
-      box-shadow: var(--shadow); outline: none;
-    }
-    .search-clear {
-      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-      width: 26px; height: 26px; border: none; border-radius: 50%;
-      background: #cbd5e1; color: #fff; font-size: 13px; cursor: pointer; display: none;
-    }
-    .search-clear.show { display: inline-flex; align-items: center; justify-content: center; }
-
-    /* Cards */
-    .card-list { display: flex; flex-direction: column; gap: 10px; }
-    .card {
-      background: #fff; border: 1.5px solid var(--border); border-radius: var(--radius);
-      padding: 14px; box-shadow: var(--shadow); cursor: pointer;
-      transition: transform 0.12s, border-color 0.15s;
-    }
-    .card:active { transform: scale(0.985); }
-    .card.is-overdue { border-left: 5px solid var(--red); background: #fffafa; }
-    .card.is-normal  { border-left: 5px solid var(--blue); }
-
-    .card-title { font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.32; }
-    .card-sub   { font-size: 12.5px; color: var(--sub); margin-top: 4px; line-height: 1.4; }
-    .pill-row   { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; align-items: center; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px;
-      border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #f1f5f9; color: #334155;
-    }
-    .pill.blue  { background: var(--blue-soft);  color: var(--blue-dark); }
-    .pill.green { background: var(--green-soft); color: var(--green-dark); }
-    .pill.amber { background: #fef3c7;           color: #b45309; }
-    .pill.red   { background: var(--red-soft);   color: var(--red); }
-
-    /* Header Summary Card (Step 2) */
-    .hdr-list { background: #fff; border-radius: var(--radius); border: 1.5px solid var(--border); overflow: hidden; box-shadow: var(--shadow); }
-    .hdr-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 14px 15px; border-bottom: 1px dashed #e2e8f0; cursor: pointer;
-    }
-    .hdr-item:last-child { border-bottom: none; }
-    .hdr-item:active { background: #f8fafc; }
-    .hdr-k { font-size: 13px; color: var(--sub); font-weight: 500; }
-    .hdr-v { font-size: 14.5px; font-weight: 700; color: var(--text); text-align: right; display: inline-flex; align-items: center; gap: 6px; }
-
-    /* Product Card (Step 3) */
-    .prod-card {
-      display: flex; align-items: center; gap: 12px;
-      background: #fff; border: 1.5px solid var(--border); border-radius: var(--radius);
-      padding: 12px; box-shadow: var(--shadow); cursor: pointer;
-    }
-    .prod-card:active { transform: scale(0.985); }
-    .prod-thumb {
-      width: 64px; height: 64px; border-radius: 12px; object-fit: contain;
-      background: #f8fafc; border: 1px solid #e2e8f0; flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted);
-    }
-    .prod-info { flex: 1; min-width: 0; }
-    .prod-name { font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.32; word-break: break-word; }
-
-    /* Sticky Bottom Action Bar (One-Thumb) */
-    .bottom-bar {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 120;
-      background: #fff; border-top: 1px solid var(--border);
-      padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
-      box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
-      display: flex; justify-content: center;
-    }
-    .bottom-bar-inner {
-      width: 100%; max-width: 680px; display: flex; align-items: center; gap: 10px;
-    }
-    .btn {
-      height: 48px; border: none; border-radius: 13px; padding: 0 18px;
-      font-size: 15px; font-weight: 700; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      transition: transform 0.1s, opacity 0.15s;
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: linear-gradient(135deg, #1a73e8, #1557b0); color: #fff; flex: 1; }
-    .btn-green   { background: linear-gradient(135deg, #0f9d58, #15803d); color: #fff; flex: 1; }
-    .btn-amber   { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; flex: 1; }
-    .btn-ghost   { background: #f1f5f9; color: var(--sub); }
-    .btn-big     { height: 54px; font-size: 16.5px; border-radius: 14px; width: 100%; box-shadow: 0 5px 14px rgba(15, 157, 88, 0.28); }
-    .hist-box    { background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 16px; padding: 12px; margin-bottom: 10px; }
-    .hist-head   { display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; font-weight: 700; color: var(--green-dark); margin-bottom: 8px; }
-    .old-price-box { background: #ecfdf5; border: 1.5px solid #86efac; border-radius: 12px; padding: 10px 12px; font-size: 13px; color: var(--green-dark); line-height: 1.45; }
-    .no-price-box  { background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 12px; padding: 9px 12px; font-size: 12.5px; color: #b45309; }
-
-    /* Bottom Sheet Modal (One-Thumb Popup) */
-    .sheet-backdrop {
-      position: fixed; inset: 0; z-index: 500;
-      background: rgba(15, 23, 42, 0.56);
-      display: none; align-items: flex-end; justify-content: center;
-    }
-    .sheet-backdrop.open { display: flex; }
-    .sheet-panel {
-      width: 100%; max-width: 640px; max-height: 88vh;
-      background: #fff; border-radius: 22px 22px 0 0;
-      display: flex; flex-direction: column; overflow: hidden;
-      animation: sheetUp 0.18s ease-out;
-    }
-    @keyframes sheetUp { from { transform: translateY(40px); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
-    .sheet-head {
-      padding: 14px 16px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; background: #f8fafc;
-    }
-    .sheet-title { font-size: 16px; font-weight: 700; }
-    .sheet-close {
-      width: 32px; height: 32px; border-radius: 50%; border: none;
-      background: #e2e8f0; color: #334155; font-weight: 700; cursor: pointer;
-    }
-    .sheet-body {
-      padding: 16px; overflow-y: auto; -webkit-overflow-scrolling: touch;
-      display: flex; flex-direction: column; gap: 12px;
+    .launcher-shell {
+      width: 100%;
+      max-width: 1040px;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
     }
 
-    /* Quick Chips */
-    .chip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .chip-btn {
-      height: 44px; border-radius: 12px; border: 1.5px solid #cbd5e1;
-      background: #f8fafc; color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer;
+    /* Hero Header */
+    .office-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0f766e 100%);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 22px 20px;
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: relative;
+      overflow: hidden;
     }
-    .chip-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
 
-    /* Summary Receipt Box */
-    .receipt-box {
-      background: #fff; border: 1.5px solid #cbd5e1; border-radius: 14px; padding: 16px;
-      box-shadow: var(--shadow);
+    .office-hero::after {
+      content: "";
+      position: absolute;
+      right: -30px;
+      top: -30px;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      pointer-events: none;
     }
-    .sum-row { display: flex; justify-content: space-between; font-size: 13.5px; padding: 4px 0; color: var(--sub); }
-    .sum-row.grand { font-size: 17px; font-weight: 700; color: var(--blue-dark); border-top: 1.5px dashed #cbd5e1; margin-top: 6px; padding-top: 8px; }
+
+    .hero-brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      z-index: 1;
+    }
+
+    .hero-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      padding: 3px;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+      flex-shrink: 0;
+      object-fit: cover;
+    }
+
+    .hero-text { min-width: 0; }
+    .hero-title {
+      font-family: 'Montserrat', 'Kanit', sans-serif;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      line-height: 1.2;
+    }
+    .hero-sub {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.86);
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+
+    .hero-badge {
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .section-hint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    /* App Cards Grid: Mobile 1-col (One-Thumb), Tablet 2-col, Desktop 3-col */
+    .apps-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .app-card {
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      position: relative;
+      transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .app-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.11);
+    }
+    .app-card:active {
+      transform: scale(0.985);
+    }
+
+    .app-card.card-order { border-left: 5px solid var(--blue); }
+    .app-card.card-order:hover { border-color: #93c5fd; border-left-color: var(--blue); }
+
+    .app-card.card-hub { border-left: 5px solid var(--green); }
+    .app-card.card-hub:hover { border-color: #86efac; border-left-color: var(--green); }
+
+    .app-card.card-express {
+      border-left: 5px solid var(--amber);
+      background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%);
+    }
+    .app-card.card-express:hover { border-color: #fcd34d; border-left-color: var(--amber); }
+
+    .card-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+    .card-order .card-icon   { background: var(--blue-soft);  color: var(--blue); }
+    .card-hub .card-icon     { background: var(--green-soft); color: var(--green); }
+    .card-express .card-icon { background: #fef3c7;           color: var(--amber); }
+
+    .card-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .card-top-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .card-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .tag-blue  { background: var(--blue-soft);  color: var(--blue-dark); }
+    .tag-green { background: var(--green-soft); color: var(--green-dark); }
+    .tag-amber { background: #fef3c7;           color: #b45309; }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--text-sub);
+      line-height: 1.45;
+    }
+
+    .card-arrow {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #f1f5f9;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .launcher-footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* =========================================================================
+       2. APP WORKSPACE (DUAL LAZY IFRAME + ONE-THUMB FLOATING SWITCHER)
+       ========================================================================= */
+    #appWorkspace {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: none;
+      background: #ffffff;
+    }
+    #appWorkspace.active { display: block; }
+
+    .app-frame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      border: none;
+      display: none;
+      background: #ffffff;
+    }
+    .app-frame.active { display: block; }
+
+    /* Floating One-Thumb Dock (สลับแอป / กลับหน้าหลัก OFFICE ได้ด้วยนิ้วเดียว) */
+    #officeFloatingDock {
+      position: fixed;
+      right: 12px;
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      z-index: 30;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: var(--shadow-float);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    #officeFloatingDock.show { display: inline-flex; }
+    #officeFloatingDock.is-dragging { opacity: 0.92; transform: scale(1.03); }
+    .dock-grip {
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 15px;
+      padding: 0 4px 0 6px;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    .dock-grip:active { cursor: grabbing; }
+
+    .dock-btn {
+      border: none;
+      border-radius: 999px;
+      height: 36px;
+      padding: 0 12px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .dock-btn:active { transform: scale(0.95); }
+    .dock-btn.dock-home { background: #1a73e8; }
+    .dock-btn.dock-switch { background: #0f9d58; }
+
+    /* =========================================================================
+       3. SPLASH, GPS SILENT LOADER & MODALS (LINE / GPS / EXPRESS PREVIEW)
+       ========================================================================= */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #ffffff;
+      opacity: 1;
+      transition: opacity 0.3s ease;
+    }
+    #splash.show { display: flex; }
+    #splash.hide { opacity: 0; pointer-events: none; }
 
     .spinner {
-      width: 20px; height: 20px; border: 3px solid #cbd5e1; border-top-color: var(--blue);
-      border-radius: 50%; animation: spin 0.75s linear infinite; display: inline-block;
+      width: 40px;
+      height: 40px;
+      border: 4px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #fbbc04;
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
     }
+    .splash-title { font-size: 18px; font-weight: 600; letter-spacing: 0.3px; }
+    .splash-sub { font-size: 13px; opacity: 0.85; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    #expToast {
-      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%) translateY(12px);
-      background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 999px;
-      font-size: 13px; font-weight: 500; z-index: 999; opacity: 0; pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s; max-width: 90vw; text-align: center;
+    #gpsSilentLoader {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.35);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
     }
-    #expToast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #gpsSilentLoader.show { display: flex; }
+    .loader-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      color: #0f172a;
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+    }
+    .mini-spin {
+      width: 18px;
+      height: 18px;
+      border: 3px solid #cbd5e1;
+      border-top-color: #0f9d58;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
 
-    @media (min-width: 680px) {
-      .sheet-backdrop { align-items: center; padding: 20px; }
-      .sheet-panel { border-radius: 20px; }
+    .overlay-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .overlay-modal.show { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 24px 20px 20px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
+      text-align: center;
+      animation: popIn 0.2s ease-out;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-icon {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: #e8f5e9;
+      color: #0f9d58;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+    }
+    .modal-icon.warn  { background: #fef3c7; color: #d97706; }
+    .modal-icon.line  { background: #e8f0fe; color: #1a73e8; }
+
+    .modal-title { font-size: 18px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+    .modal-desc { font-size: 14px; color: #475569; line-height: 1.55; margin-bottom: 14px; }
+    .modal-guide {
+      display: none;
+      text-align: left;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: #334155;
+      line-height: 1.55;
+      margin-bottom: 14px;
+    }
+    .modal-status {
+      display: none;
+      font-size: 13px;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 14px;
+    }
+
+    .btn-stack { display: flex; flex-direction: column; gap: 9px; }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 11px;
+      padding: 13px 16px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.65; cursor: wait; }
+
+    .btn-primary { background: linear-gradient(135deg, #0f9d58, #15803d); color: #ffffff; box-shadow: 0 4px 12px rgba(15, 157, 88, 0.3); }
+    .btn-blue    { background: linear-gradient(135deg, #1a73e8, #1e40af); color: #ffffff; box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3); }
+    .btn-ghost   { background: #f1f5f9; color: #475569; font-size: 13.5px; font-weight: 500; padding: 11px 14px; }
+
+    /* =========================================================================
+       4. RESPONSIVE BREAKPOINTS (Mobile -> Tablet -> Desktop)
+       ========================================================================= */
+    /* Mobile One-Thumb: ดันการ์ดลงมาโซนล่างเล็กน้อยให้แตะง่ายด้วยนิ้วโป้ง */
+    @media (max-width: 639px) {
+      .office-hero { flex-direction: column; align-items: flex-start; padding: 18px 16px; }
+      .hero-title { font-size: 19px; }
+      .hero-badge { align-self: flex-start; }
+      .app-card { padding: 16px 14px; min-height: 92px; }
+      .card-icon { width: 52px; height: 52px; font-size: 25px; }
+      .card-title { font-size: 16px; }
+    }
+
+    /* Tablet (640px - 1023px): 2 คอลัมน์สมดุล การ์ดที่ 3 กว้างเต็มแถวล่าง */
+    @media (min-width: 640px) and (max-width: 1023px) {
+      #officeLauncher { padding: 28px 24px; }
+      .apps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .app-card { flex-direction: column; align-items: flex-start; padding: 22px 20px; min-height: 196px; }
+      .app-card.card-express { grid-column: 1 / -1; flex-direction: row; align-items: center; min-height: 110px; }
+      .card-arrow { position: absolute; right: 18px; top: 18px; }
+      .app-card.card-express .card-arrow { position: static; }
+      #officeFloatingDock { right: 18px; bottom: 20px; }
+    }
+
+    /* Desktop (>= 1024px): 3 คอลัมน์เรียงสวย พร้อม Dock มุมขวาล่าง */
+    @media (min-width: 1024px) {
+      #officeLauncher { padding: 36px 32px; }
+      .office-hero { padding: 28px 30px; }
+      .hero-logo { width: 64px; height: 64px; }
+      .hero-title { font-size: 25px; }
+      .apps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+      .app-card {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 24px 22px;
+        min-height: 220px;
+      }
+      .card-icon { width: 62px; height: 62px; font-size: 30px; }
+      .card-arrow { position: absolute; right: 20px; top: 22px; }
+      #officeFloatingDock { right: 20px; bottom: 20px; }
     }
   </style>
 </head>
 <body>
 
-  <!-- 1. AUTH VIEW -->
-  <div id="authView" class="auth-wrap">
-    <div class="auth-card">
-      <div style="font-size:38px; margin-bottom:8px;">⚡</div>
-      <div style="font-size:20px; font-weight:800; color:#0f172a;">PREMED EXPRESS ORDER</div>
-      <div style="font-size:13px; color:var(--muted); margin:4px 0 18px;">โหมดออเดอร์ด่วน • Card View นิ้วเดียว</div>
+  <!-- =======================================================================
+       หน้าประตูกลาง PREMED OFFICE (เลือกแอปด้วยนิ้วเดียว)
+       ======================================================================= -->
+  <div id="officeLauncher">
+    <div class="launcher-shell">
+      <header class="office-hero">
+        <div class="hero-brand-wrap">
+          <img class="hero-logo" src="https://drive.google.com/thumbnail?id=1MAw6WL3DrMujRvMbF-EPKK_sx6dborHL&sz=w300" alt="PREMED Logo">
+          <div class="hero-text">
+            <div class="hero-title">PREMED OFFICE</div>
+            <div class="hero-sub">ศูนย์รวมระบบออเดอร์ รายงานยอดขาย และติดตามสถานะจัดส่ง</div>
+          </div>
+        </div>
+        <div class="hero-badge" id="deviceModeBadge">📱 พร้อมใช้งาน</div>
+      </header>
 
-      <div id="authLoading" style="padding:14px; border-radius:12px; background:var(--blue-soft); color:var(--blue-dark); display:flex; align-items:center; justify-content:center; gap:10px; font-weight:600;">
-        <span class="spinner"></span>
-        <span id="authLoadingText">กำลังเข้าสู่ระบบอัตโนมัติ...</span>
+      <div class="section-hint">
+        <span>เลือกเมนูที่ต้องการใช้งาน</span>
+        <span id="lastUsedHint" style="font-size:12px; color:#64748b;"></span>
       </div>
 
-      <div id="authErr" class="hidden" style="margin-top:10px; padding:10px; border-radius:10px; background:var(--red-soft); color:var(--red); font-size:13px;"></div>
+      <section class="apps-grid">
+        <!-- 1. DASHBOARD_ORDER_AI -->
+        <button type="button" class="app-card card-order" onclick="openApp('order')">
+          <div class="card-icon">📋</div>
+          <div class="card-body">
+            <div class="card-top-line">
+              <span class="card-title">DASHBOARD ORDER</span>
+              <span class="card-tag tag-blue">ระบบหลัก</span>
+            </div>
+            <div class="card-desc">สร้าง/แก้ไขใบสั่งซื้อ (PO), เช็กคิวจัดบิล, ติดตามสถานะ DELI และบันทึกเข้าพบลูกค้า (GPS)</div>
+          </div>
+          <div class="card-arrow">›</div>
+        </button>
 
-      <form id="loginForm" class="hidden" style="margin-top:12px; display:flex; flex-direction:column; gap:12px;" onsubmit="handleManualLogin(event)">
-        <div>
-          <label class="field-lbl">เขต / กลุ่มผู้ใช้งาน</label>
-          <select id="loginUserSel" class="inp"></select>
-        </div>
-        <div>
-          <label class="field-lbl">รหัสผ่าน</label>
-          <input type="password" id="loginPassInp" class="inp" placeholder="กรอกรหัสผ่าน">
-        </div>
-        <button type="submit" id="btnLogin" class="btn btn-primary" style="width:100%;">เข้าสู่โหมดออเดอร์ด่วน</button>
-      </form>
+        <!-- 2. PREMED HUB -->
+        <button type="button" class="app-card card-hub" onclick="openApp('hub')">
+          <div class="card-icon">📊</div>
+          <div class="card-body">
+            <div class="card-top-line">
+              <span class="card-title">PREMED HUB</span>
+              <span class="card-tag tag-green">สรุปเขต &amp; ยอดเก็บ</span>
+            </div>
+            <div class="card-desc">ดูภาพรวมยอดขาย, ยอดจัดเก็บ (REMONTH), เป้า 25% เทียบเดือนก่อน และประวัติขายย้อนหลัง 3 ปี</div>
+          </div>
+          <div class="card-arrow">›</div>
+        </button>
+
+        <!-- 3. ออเดอร์ด่วน (เตรียมช่องรอไว้สำหรับโหมด ?mode=express) -->
+        <button type="button" class="app-card card-express" onclick="openApp('express')">
+          <div class="card-icon">⚡</div>
+          <div class="card-body">
+            <div class="card-top-line">
+              <span class="card-title">ออเดอร์ด่วน (Express)</span>
+              <span class="card-tag tag-amber">พร้อมใช้งาน</span>
+            </div>
+            <div class="card-desc">คีย์ออเดอร์หน้างานแบบ Card View นิ้วเดียว ครบทั้งด่าน Overdue, รูปกล่องยา และหัวบิลป๊อปอัป</div>
+          </div>
+          <div class="card-arrow">›</div>
+        </button>
+      </section>
+
+      <footer class="launcher-footer">
+        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal</div>
+        <div>รองรับการปักหมุดหน้าจอโฮม (Chrome / Safari)</div>
+      </footer>
     </div>
   </div>
 
-  <!-- 2. MAIN EXPRESS SHELL -->
-  <div id="expShell" class="exp-shell hidden">
-    <header class="exp-topbar">
-      <div class="topbar-row">
-        <div class="topbar-brand">⚡ ออเดอร์ด่วน</div>
-        <div class="topbar-user" id="topUserChip">📍 -</div>
-      </div>
-      <div class="stepper">
-        <button type="button" class="step-pill active" id="stPill1" onclick="goStep(1)">1. ลูกค้า</button>
-        <button type="button" class="step-pill" id="stPill2" onclick="goStep(2)">2. หัวบิล</button>
-        <button type="button" class="step-pill" id="stPill3" onclick="goStep(3)">3. เลือกยา</button>
-        <button type="button" class="step-pill" id="stPill4" onclick="goStep(4)">4. ส่งบิล</button>
-      </div>
-    </header>
+  <!-- =======================================================================
+       พื้นที่รันเว็บแอปแบบ Dual Lazy Iframe (สลับไปมาไม่ต้องโหลดใหม่)
+       ======================================================================= -->
+  <div id="appWorkspace">
+    <iframe
+      id="frameOrder"
+      class="app-frame"
+      allow="geolocation *; camera *; microphone *; clipboard-read *; clipboard-write *; fullscreen *"
+      allowfullscreen
+      referrerpolicy="no-referrer-when-downgrade"
+    ></iframe>
 
-    <main class="exp-content">
-      <!-- STEP 1: เลือกลูกค้า -->
-      <section id="step1">
-        <div class="search-box">
-          <div class="search-inp-wrap">
-            <input type="search" id="searchCustInp" placeholder="🔎 พิมพ์ชื่อคลินิก / รพ. / รหัส / อำเภอ...">
-            <button type="button" class="search-clear" id="clrCustBtn" onclick="clearCustSearch()">✕</button>
-          </div>
-        </div>
-        <div id="custCountBar" style="font-size:12px; color:var(--muted); margin:4px 4px 8px;">กำลังโหลดรายชื่อลูกค้า...</div>
-        <div id="custCardList" class="card-list"></div>
-      </section>
+    <iframe
+      id="frameHub"
+      class="app-frame"
+      allow="geolocation *; camera *; microphone *; clipboard-read *; clipboard-write *; fullscreen *"
+      allowfullscreen
+      referrerpolicy="no-referrer-when-downgrade"
+    ></iframe>
 
-      <!-- STEP 2: หัวบิลหน้าเดียว (แตะแก้ผ่าน Bottom Sheet) -->
-      <section id="step2" class="hidden">
-        <div class="card is-normal" id="selCustBanner" style="cursor:default;"></div>
-        <div id="overdueBanner" class="card is-overdue hidden" style="cursor:pointer;" onclick="openOverdueSheet()"></div>
+    <iframe
+      id="frameExpress"
+      class="app-frame"
+      allow="geolocation *; camera *; microphone *; clipboard-read *; clipboard-write *; fullscreen *"
+      allowfullscreen
+      referrerpolicy="no-referrer-when-downgrade"
+    ></iframe>
+  </div>
 
-        <div style="font-size:13px; font-weight:700; color:var(--sub); margin:4px 4px 2px;">📋 ข้อมูลหัวบิล (แตะช่องเพื่อแก้ไข)</div>
-        <div class="hdr-list">
-          <div class="hdr-item" onclick="openCreditSheet()">
-            <span class="hdr-k">💳 เครดิต</span>
-            <span class="hdr-v"><span id="hdrCreditVal">90 วัน</span> ›</span>
-          </div>
-          <div class="hdr-item" onclick="openDiscountSheet()">
-            <span class="hdr-k">🏷️ ส่วนลดท้ายบิล</span>
-            <span class="hdr-v"><span id="hdrDiscountVal">0%</span> ›</span>
-          </div>
-          <div class="hdr-item" onclick="openPoSheet()">
-            <span class="hdr-k">🧾 เลขที่ PO / แนบไฟล์</span>
-            <span class="hdr-v"><span id="hdrPoVal">ไม่ระบุ</span> ›</span>
-          </div>
-          <div class="hdr-item" onclick="openBillingDateSheet()">
-            <span class="hdr-k">📅 วันออกบิลพิเศษ</span>
-            <span class="hdr-v"><span id="hdrDateVal">ปกติ (ไม่ระบุ)</span> ›</span>
-          </div>
-          <div class="hdr-item" onclick="openRemarkSheet()">
-            <span class="hdr-k">📝 หมายเหตุ / Ship-to</span>
-            <span class="hdr-v"><span id="hdrRemarkVal" style="max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">-</span> ›</span>
-          </div>
-        </div>
-      </section>
+  <!-- ปุ่มลอยสลับแอป / กลับหน้าหลัก OFFICE (กดง่ายด้วยนิ้วเดียว) -->
+  <div id="officeFloatingDock">
+    <span class="dock-grip" id="dockGrip" title="แตะค้างเพื่อลากย้ายตำแหน่ง">⠿</span>
+    <button type="button" class="dock-btn dock-home" onclick="backToOfficeLauncher()" title="กลับหน้าเลือกแอป PREMED OFFICE">🏠 OFFICE</button>
+    <button type="button" id="btnDockSwitch" class="dock-btn dock-switch" onclick="toggleOtherApp()">📊 HUB</button>
+  </div>
 
-      <!-- STEP 3: เลือกยาใส่ตะกร้า -->
-      <section id="step3" class="hidden">
-        <div class="search-box">
-          <div class="search-inp-wrap">
-            <input type="search" id="searchProdInp" placeholder="🔎 พิมพ์ชื่อยา / รหัสสินค้า (เช่น ทาม่า, ARROX)...">
-            <button type="button" class="search-clear" id="clrProdBtn" onclick="clearProdSearch()">✕</button>
-          </div>
-        </div>
-        <div id="custHistorySection" class="hidden"></div>
-        <div id="prodCountBar" style="font-size:12px; color:var(--muted); margin:4px 4px 8px;">กำลังโหลดรายการสินค้า...</div>
-        <div id="prodCardList" class="card-list"></div>
-      </section>
+  <!-- Splash ระหว่างโหลดแอปครั้งแรก -->
+  <div id="splash">
+    <div class="spinner"></div>
+    <div id="splashTitle" class="splash-title">PREMED OFFICE</div>
+    <div id="splashSub" class="splash-sub">กำลังเชื่อมต่อระบบ...</div>
+  </div>
 
-      <!-- STEP 4: ทวนรายการ & ยืนยันส่ง -->
-      <section id="step4" class="hidden">
-        <div id="reviewHeaderCard" class="card is-normal" style="cursor:default;"></div>
-        <div style="font-size:13px; font-weight:700; color:var(--sub); margin:4px 4px 2px;">🛒 รายการสินค้าในตะกร้า (<span id="reviewItemCount">0</span> รายการ)</div>
-        <div id="reviewCartList" class="card-list"></div>
-        <div id="reviewTotalsCard" class="receipt-box"></div>
-      </section>
-
-      <!-- STEP 5: ผลลัพธ์หลังส่ง + รูปสลิปใบเสร็จ -->
-      <section id="step5" class="hidden">
-        <div class="card" style="border-left:5px solid var(--green); text-align:center; cursor:default;">
-          <div style="font-size:36px;">✅</div>
-          <div style="font-size:18px; font-weight:700; color:var(--green-dark);">ส่งออเดอร์ด่วนเรียบร้อยแล้ว!</div>
-          <div id="doneOidText" style="font-size:15px; font-weight:700; color:var(--blue); margin-top:4px;"></div>
-          <div id="doneNotifyStatus" style="font-size:12.5px; color:var(--sub); margin-top:6px;">⏳ กำลังสร้างรูปสลิปและส่งเข้า Telegram + Drive...</div>
-        </div>
-
-        <!-- พื้นที่สำหรับ html2canvas แคปเป็นสลิป PNG -->
-        <div id="receiptCaptureNode" class="receipt-box" style="background:#ffffff;"></div>
-
-        <div style="display:flex; gap:10px;">
-          <button type="button" id="btnDownloadSlip" class="btn btn-primary" onclick="downloadReceiptPng()" disabled>💾 บันทึกรูปสลิป</button>
-          <button type="button" class="btn btn-amber" onclick="startFreshExpressOrder()">⚡ สั่งใบใหม่</button>
-        </div>
-      </section>
-    </main>
-
-    <!-- Bottom Action Bar -->
-    <div id="bottomBar" class="bottom-bar">
-      <div class="bottom-bar-inner" id="bottomBarInner"></div>
+  <!-- โหลดเงียบๆ ระหว่างเช็ก GPS อัตโนมัติ -->
+  <div id="gpsSilentLoader">
+    <div class="loader-pill">
+      <div class="mini-spin"></div>
+      <span>🛰️ กำลังตรวจสอบตำแหน่ง GPS...</span>
     </div>
   </div>
 
-  <!-- UNIVERSAL BOTTOM SHEET -->
-  <div id="sheetBackdrop" class="sheet-backdrop" onclick="if(event.target===this) closeSheet()">
-    <div class="sheet-panel">
-      <div class="sheet-head">
-        <div class="sheet-title" id="sheetTitle">เลือกข้อมูล</div>
-        <button type="button" class="sheet-close" onclick="closeSheet()">✕</button>
+  <!-- ด่านแจ้งเตือนกรณีเปิดจากแชต LINE -->
+  <div id="lineModal" class="overlay-modal">
+    <div class="modal-card">
+      <div class="modal-icon line">🛡️</div>
+      <div class="modal-title">กรุณาเปิดด้วยเบราว์เซอร์หลัก</div>
+      <div class="modal-desc">
+        การเปิดผ่านแอป LINE อาจทำให้จำรหัสล็อกอินไม่ได้ จับพิกัด GPS หรือดาวน์โหลดไฟล์ไม่สมบูรณ์ครับ
       </div>
-      <div class="sheet-body" id="sheetBody"></div>
+      <div class="btn-stack">
+        <a id="btnOpenExternal" class="btn btn-blue" href="#" target="_top">🚀 เปิดใน Safari / Chrome</a>
+        <button type="button" class="btn btn-ghost" onclick="dismissLineModal()">ใช้งานต่อในหน้านี้</button>
+      </div>
+      <div class="modal-guide" style="display:block; margin-top:12px; margin-bottom:0;">
+        <b>💡 สำหรับ iPhone:</b> หากกดปุ่มแล้วไม่สลับหน้า ให้แตะปุ่มแชร์หรือจุด 3 จุดมุมหน้าจอ แล้วเลือก <b>"เปิดใน Safari"</b> ครับ
+      </div>
     </div>
   </div>
 
-  <div id="expToast"></div>
+  <!-- หน้าต่างเตือน GPS (เด้งเฉพาะตอนที่ปิด/บล็อก/จับ GPS ไม่ได้เท่านั้น) -->
+  <div id="gpsModal" class="overlay-modal">
+    <div class="modal-card">
+      <div id="gpsIcon" class="modal-icon warn">⚠️</div>
+      <div id="gpsTitle" class="modal-title">ยังไม่ได้รับพิกัด GPS</div>
+      <div id="gpsDesc" class="modal-desc">
+        เปิดใช้งาน GPS เพื่อให้การบันทึกเข้าพบลูกค้าและคำนวณระยะทางทำงานได้แม่นยำครับ
+      </div>
+      <div id="gpsStatus" class="modal-status"></div>
+      <div id="gpsGuide" class="modal-guide"></div>
+      <div class="btn-stack">
+        <button type="button" id="btnAllowGps" class="btn btn-primary" onclick="requestTopLevelGps()">
+          🔄 เปิดแล้ว ลองจับ GPS อีกครั้ง
+        </button>
+        <button type="button" id="btnSkipGps" class="btn btn-ghost" onclick="skipGpsModal()">
+          ข้ามไปกรอกโดยไม่ใช้ GPS
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างแจ้งเตือนสำหรับปุ่ม ออเดอร์ด่วน (ระหว่างรอเปิดใช้งานโหมด ?mode=express) -->
+  <div id="expressModal" class="overlay-modal" onclick="if(event.target===this) closeExpressModal()">
+    <div class="modal-card">
+      <div class="modal-icon warn">⚡</div>
+      <div class="modal-title">ออเดอร์ด่วน (Card View นิ้วเดียว)</div>
+      <div class="modal-desc">
+        โหมดนี้กำลังเตรียมเปิดใช้งานครับ ระหว่างนี้สามารถกดเข้าสร้างออเดอร์ผ่าน <b>DASHBOARD ORDER</b> ได้ทันที
+      </div>
+      <div class="btn-stack">
+        <button type="button" class="btn btn-blue" onclick="closeExpressModal(); openApp('order');">📋 เปิด DASHBOARD ORDER เลย</button>
+        <button type="button" class="btn btn-ghost" onclick="closeExpressModal()">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
 
   <script>
-    (function() {
-      'use strict';
+    // =========================================================================
+    // 1. CONFIG: ลิงก์ Web App (/exec) ล่าสุดทั้ง 2 โปรเจกต์
+    // =========================================================================
+    const APP_URLS = {
+      order:   "https://script.google.com/macros/s/AKfycbyazJosNqkPYzbbzVZ3ywm-aD_h-clNPuu-lZbUV4H83u2WqRVVm2-2qyOT8ef_cfTf/exec",
+      hub:     "https://script.google.com/macros/s/AKfycbxD6t7lpg-1QmlyP3bEc5u8zIUx7mAwsZK0WngrAF_RJD-nk4ni78-EL5BVMr4ba-YA_A/exec",
+      express: "https://script.google.com/macros/s/AKfycbyazJosNqkPYzbbzVZ3ywm-aD_h-clNPuu-lZbUV4H83u2WqRVVm2-2qyOT8ef_cfTf/exec?mode=express"
+    };
 
-      const $id = function(id) { return document.getElementById(id); };
-      function esc(s) {
-        return String(s == null ? '' : s)
-          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const APP_META = {
+      order:   { title: "DASHBOARD ORDER",  switchLabel: "📊 HUB",   other: "hub"   },
+      hub:     { title: "PREMED HUB",       switchLabel: "📋 ORDER", other: "order" },
+      express: { title: "⚡ ออเดอร์ด่วน",    switchLabel: "📋 ORDER", other: "order" }
+    };
+
+    const LS_LAST_APP = "premed_office_last_app_v1";
+
+    const launcher     = document.getElementById("officeLauncher");
+    const workspace    = document.getElementById("appWorkspace");
+    const frameOrder   = document.getElementById("frameOrder");
+    const frameHub     = document.getElementById("frameHub");
+    const frameExpress = document.getElementById("frameExpress");
+    const floatingDock = document.getElementById("officeFloatingDock");
+    const btnDockSwitch = document.getElementById("btnDockSwitch");
+    const splash       = document.getElementById("splash");
+    const splashTitle  = document.getElementById("splashTitle");
+    const splashSub    = document.getElementById("splashSub");
+    const gpsLoader    = document.getElementById("gpsSilentLoader");
+    const gpsModal     = document.getElementById("gpsModal");
+    const lineModal    = document.getElementById("lineModal");
+    const expressModal = document.getElementById("expressModal");
+
+    const ua = navigator.userAgent || navigator.vendor || window.opera || "";
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    const isLineBrowser = /Line\//i.test(ua) || /\bLINE\b/i.test(ua);
+
+    const loadedFrames = { order: false, hub: false, express: false };
+    let currentApp = "";
+    let splashFallbackTimer = null;
+    let activeModalSource = null;
+    let activeModalReqId = null;
+    let lastGpsFailCode = "GPS_OFF";
+
+    // =========================================================================
+    // 2. LAUNCHER & APP SWITCHING (Dual Lazy Iframe)
+    // =========================================================================
+    function buildForwardQuery() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        params.delete("openExternalBrowser");
+        params.delete("app");
+        const qs = params.toString();
+        return qs ? ("?" + qs) : "";
+      } catch (e) {
+        return "";
       }
-      function fmtMoney(n) {
-        return (Number(n) || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function showSplash(title, sub) {
+      splashTitle.textContent = title || "PREMED OFFICE";
+      splashSub.textContent = sub || "กำลังเชื่อมต่อระบบ...";
+      splash.classList.remove("hide");
+      splash.classList.add("show");
+      clearTimeout(splashFallbackTimer);
+      splashFallbackTimer = setTimeout(hideSplash, 8500);
+    }
+
+    function hideSplash() {
+      clearTimeout(splashFallbackTimer);
+      splash.classList.add("hide");
+      setTimeout(function() {
+        splash.classList.remove("show");
+      }, 320);
+    }
+
+    function openApp(appKey) {
+      if (!APP_META[appKey]) return;
+      const frameMap = { order: frameOrder, hub: frameHub, express: frameExpress };
+      const targetFrame = frameMap[appKey];
+      const meta = APP_META[appKey];
+
+      currentApp = appKey;
+      try { localStorage.setItem(LS_LAST_APP, appKey); } catch (e) {}
+
+      launcher.classList.add("hidden-view");
+      workspace.classList.add("active");
+      [frameOrder, frameHub, frameExpress].forEach(function(fr) {
+        if (fr) fr.classList.toggle("active", fr === targetFrame);
+      });
+
+      btnDockSwitch.textContent = meta.switchLabel;
+      floatingDock.classList.add("show");
+      document.title = meta.title + " • PREMED OFFICE";
+
+      if (!loadedFrames[appKey]) {
+        showSplash(meta.title, "กำลังเชื่อมต่อระบบ...");
+        targetFrame.onload = function() {
+          loadedFrames[appKey] = true;
+          hideSplash();
+        };
+        const base = APP_URLS[appKey];
+        const fwd = buildForwardQuery();
+        const finalUrl = fwd ? (base + (base.indexOf("?") !== -1 ? "&" + fwd.substring(1) : fwd)) : base;
+        targetFrame.src = finalUrl;
       }
-      function getThumbUrl(rawUrl) {
-        if (!rawUrl) return '';
-        let fid = '';
-        if (rawUrl.indexOf('id=') !== -1) fid = rawUrl.split('id=')[1].split('&')[0];
-        else if (rawUrl.indexOf('/d/') !== -1) fid = rawUrl.split('/d/')[1].split('/')[0];
-        else fid = rawUrl;
-        return fid ? ('https://drive.google.com/thumbnail?id=' + fid.trim() + '&sz=w200') : '';
+    }
+
+    function backToOfficeLauncher() {
+      floatingDock.classList.remove("show");
+      launcher.classList.remove("hidden-view");
+      document.title = "PREMED OFFICE";
+      updateLastUsedHint();
+    }
+
+    function toggleOtherApp() {
+      if (!currentApp || !APP_META[currentApp]) {
+        openApp("order");
+        return;
+      }
+      openApp(APP_META[currentApp].other);
+    }
+
+    function openExpressOrder() {
+      if (APP_URLS.express) {
+        window.location.href = APP_URLS.express;
+        return;
+      }
+      expressModal.classList.add("show");
+    }
+
+    function closeExpressModal() {
+      expressModal.classList.remove("show");
+    }
+
+    function updateDeviceBadge() {
+      const badge = document.getElementById("deviceModeBadge");
+      if (!badge) return;
+      const w = window.innerWidth || 375;
+      if (w >= 1024) badge.textContent = "💻 Desktop Mode";
+      else if (w >= 640) badge.textContent = "📱 Tablet Mode";
+      else badge.textContent = "📱 Mobile One-Thumb";
+    }
+
+    function updateLastUsedHint() {
+      const el = document.getElementById("lastUsedHint");
+      if (!el) return;
+      try {
+        const last = localStorage.getItem(LS_LAST_APP);
+        if (last === "order") el.textContent = "ล่าสุด: DASHBOARD ORDER";
+        else if (last === "hub") el.textContent = "ล่าสุด: PREMED HUB";
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. ด่านดีดออกจาก LINE Browser (ทำงานตั้งแต่หน้า PREMED OFFICE)
+    // =========================================================================
+    function checkLineInAppBrowser() {
+      if (!isLineBrowser) return false;
+      const currentUrl = window.location.href.split("#")[0];
+      const sep = currentUrl.includes("?") ? "&" : "?";
+      let externalUrl = currentUrl.includes("openExternalBrowser=1")
+        ? currentUrl
+        : (currentUrl + sep + "openExternalBrowser=1");
+
+      if (isAndroid) {
+        const cleanHostPath = externalUrl.replace(/^https?:\/\//i, "");
+        externalUrl = "intent://" + cleanHostPath + "#Intent;scheme=https;package=com.android.chrome;end;";
       }
 
-      let toastTimer = null;
-      function showToast(msg) {
-        const el = $id('expToast');
-        el.textContent = msg;
-        el.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(function() { el.classList.remove('show'); }, 2400);
+      document.getElementById("btnOpenExternal").href = externalUrl;
+      lineModal.classList.add("show");
+      return true;
+    }
+
+    function dismissLineModal() {
+      lineModal.classList.remove("show");
+    }
+
+    // =========================================================================
+    // 4. SMART SILENT GPS BRIDGE (รองรับระบบบันทึกเข้าพบใน DASHBOARD_ORDER_AI)
+    // =========================================================================
+    function setGpsUiBusy(busy, msg) {
+      document.getElementById("btnAllowGps").disabled = busy;
+      const statusEl = document.getElementById("gpsStatus");
+      if (msg) {
+        statusEl.textContent = msg;
+        statusEl.style.display = "block";
+      } else {
+        statusEl.style.display = "none";
       }
+    }
 
-      // =========================================================================
-      // STATE
-      // =========================================================================
-      const state = {
-        user: '',
-        isSuper: false,
-        step: 1,
-        customers: [],
-        products: [],
-        customer: null,
-        ctx: { isOverdue: false, overdueInfo: '', prices: {}, priceType: '', shipTo: '' },
-        header: {
-          credit: '90',
-          discount: '0',
-          poNumber: '',
-          poFile: null, // { name, mimeType, base64 }
-          billingDate: 'DEFAULT_NO_DATE',
-          remark: '',
-          overdueReason: ''
-        },
-        cart: [],
-        lastReceiptDataUrl: '',
-        lastOid: '',
-        isSubmitting: false
-      };
-
-      // =========================================================================
-      // 1. AUTHENTICATION (ใช้สิทธิ์ร่วมกับ DASHBOARD_ORDER_AI)
-      // =========================================================================
-      function bootAuth() {
-        const urlTok = String(window.__PREMED_URL_TOKEN__ || '').trim();
-        const savedU = (localStorage.getItem('premed_username') || '').trim().toUpperCase();
-        const savedP = (localStorage.getItem('premed_password') || '').trim();
-        const savedT = urlTok || (localStorage.getItem('premed_auto_token') || '').trim();
-
-        if (!urlTok && savedU && savedP) {
-          $id('authLoadingText').textContent = '⚡ กำลังเข้าเขต ' + savedU + '...';
-          google.script.run
-            .withSuccessHandler(function(res) {
-              if (res && res.status === 'success') onAuthOk(res, savedU, savedP);
-              else showManualLogin('');
-            })
-            .withFailureHandler(function() { showManualLogin('เชื่อมต่อช้าชั่วคราว กรุณาลองใหม่'); })
-            .checkLogin(savedU, savedP, true);
-          return;
-        }
-
-        if (savedT) {
-          google.script.run
-            .withSuccessHandler(function(res) {
-              if (res && res.status === 'success') onAuthOk(res, res.loggedInUser || '', '');
-              else showManualLogin('');
-            })
-            .withFailureHandler(function() { showManualLogin(''); })
-            .checkAutoLogin(savedT);
-          return;
-        }
-
-        showManualLogin('');
-      }
-
-      function showManualLogin(errMsg) {
-        $id('authLoading').classList.add('hidden');
-        $id('loginForm').classList.remove('hidden');
-        if (errMsg) {
-          $id('authErr').textContent = errMsg;
-          $id('authErr').classList.remove('hidden');
-        }
-        google.script.run.withSuccessHandler(function(users) {
-          const sel = $id('loginUserSel');
-          let html = '<option value="">-- เลือกเขต / กลุ่มผู้ใช้งาน --</option>';
-          (users || []).forEach(function(u) {
-            html += '<option value="' + esc(u) + '">' + esc(String(u).toUpperCase()) + '</option>';
-          });
-          sel.innerHTML = html;
-        }).getUsernames();
-      }
-
-      window.handleManualLogin = function(ev) {
-        ev.preventDefault();
-        const u = $id('loginUserSel').value;
-        const p = $id('loginPassInp').value.trim();
-        if (!p) { showToast('⚠️ กรุณากรอกรหัสผ่าน'); return; }
-        $id('btnLogin').disabled = true;
-        $id('btnLogin').textContent = '⏳ กำลังตรวจสอบ...';
-        google.script.run
-          .withSuccessHandler(function(res) {
-            $id('btnLogin').disabled = false;
-            $id('btnLogin').textContent = 'เข้าสู่โหมดออเดอร์ด่วน';
-            if (res && res.status === 'success') onAuthOk(res, res.loggedInUser || u || 'ORDER', p);
-            else {
-              $id('authErr').textContent = (res && res.message) ? res.message : 'รหัสผ่านไม่ถูกต้อง';
-              $id('authErr').classList.remove('hidden');
-            }
-          })
-          .withFailureHandler(function(err) {
-            $id('btnLogin').disabled = false;
-            $id('btnLogin').textContent = 'เข้าสู่โหมดออเดอร์ด่วน';
-            $id('authErr').textContent = 'เชื่อมต่อไม่สำเร็จ: ' + err;
-            $id('authErr').classList.remove('hidden');
-          })
-          .checkLogin(u, p, true);
-      };
-
-      function onAuthOk(res, userCode, rawPass) {
-        state.user = String(res.loggedInUser || userCode || '').toUpperCase();
-        state.isSuper = !!res.isSuperUser;
+    function finishGpsModalAndReply(payload) {
+      gpsLoader.classList.remove("show");
+      gpsModal.classList.remove("show");
+      if (activeModalSource) {
         try {
-          if (state.user) localStorage.setItem('premed_username', state.user);
-          if (rawPass) localStorage.setItem('premed_password', rawPass);
+          activeModalSource.postMessage(Object.assign({
+            type: "PREMED_GPS_MODAL_DONE",
+            reqId: activeModalReqId
+          }, payload), "*");
         } catch (e) {}
+      }
+      activeModalSource = null;
+      activeModalReqId = null;
+    }
 
-        $id('authView').classList.add('hidden');
-        $id('expShell').classList.remove('hidden');
-        $id('topUserChip').textContent = '📍 ' + state.user;
+    function skipGpsModal() {
+      finishGpsModalAndReply({
+        ok: false,
+        lat: null,
+        lng: null,
+        accuracy: null,
+        status: lastGpsFailCode || "GPS_OFF",
+        capturedAt: Date.now()
+      });
+    }
 
-        loadMasterData();
-        goStep(1);
+    function showGpsErrorHelp(err) {
+      const iconEl = document.getElementById("gpsIcon");
+      const titleEl = document.getElementById("gpsTitle");
+      const descEl = document.getElementById("gpsDesc");
+      const guideEl = document.getElementById("gpsGuide");
+      const btnAllow = document.getElementById("btnAllowGps");
+      const isBrave = !!(navigator.brave && navigator.brave.isBrave);
+
+      iconEl.className = "modal-icon warn";
+      iconEl.textContent = "⚠️";
+      titleEl.textContent = "ยังไม่ได้รับพิกัด GPS";
+
+      let reason = "ไม่สามารถดึงพิกัดได้ในขณะนี้";
+      let guideHtml = "";
+
+      if (err && err.code === 1) {
+        lastGpsFailCode = "DENIED";
+        reason = "เบราว์เซอร์ยังไม่ได้รับอนุญาตให้เข้าถึงตำแหน่ง";
+        if (isIOS) {
+          guideHtml = "<b>📱 วิธีเปิดบน iPhone (Safari):</b><br>1. แตะไอคอน <b>กอ / ตั้งค่าหน้าเว็บ</b> ที่ช่องลิงก์ → <b>การตั้งค่าเว็บไซต์</b> → <b>ตำแหน่งที่ตั้ง</b> เลือก <b>อนุญาต</b><br>2. เช็กที่ <b>การตั้งค่าเครื่อง → ความเป็นส่วนตัว → บริการหาตำแหน่งที่ตั้ง → เว็บไซต์ Safari</b>";
+        } else if (isBrave) {
+          guideHtml = "<b>🦁 วิธีเปิดบน Android (Brave):</b><br>1. แตะรูป <b>สิงโตสีส้ม (Shields)</b> มุมขวาช่องลิงก์แล้วปิด Shields สำหรับเว็บนี้<br>2. หรือเปลี่ยนไปเปิดด้วย <b>Google Chrome</b> แทนจะเสถียรที่สุดครับ";
+        } else {
+          guideHtml = "<b>📱 วิธีเปิดบน Android (Chrome):</b><br>1. แตะรูป <b>ตั้งค่า / แม่กุญแจ</b> ด้านหน้าช่องลิงก์ → <b>สิทธิ์</b> → เปิด <b>ตำแหน่ง (Location)</b><br>2. เปิดสวิตช์ <b>ตำแหน่ง (GPS)</b> บนแถบด้านบนของมือถือ";
+        }
+      } else if (err && err.code === 2) {
+        lastGpsFailCode = "GPS_OFF";
+        reason = "สัญญาณ GPS ของเครื่องปิดอยู่ หรืออยู่จุดอับสัญญาณ";
+        guideHtml = "<b>💡 วิธีแก้ไข:</b> ลากแถบด้านบนของมือถือลงมาเปิด <b>ตำแหน่ง (Location / GPS)</b> แล้วกดลองใหม่อีกครั้งครับ";
+      } else {
+        lastGpsFailCode = "GPS_OFF";
+        reason = "จับสัญญาณ GPS ไม่ทัน (พื้นที่อับสัญญาณ)";
+        guideHtml = "<b>💡 คำแนะนำ:</b> สามารถกดลองจับใหม่อีกครั้ง หรือกดข้ามไปกรอกเข้าพบก่อนได้ครับ";
       }
 
-      function loadMasterData() {
-        // 1) โหลดรายชื่อลูกค้าผ่าน getExpressCustomers (รองรับทั้งแคชและชีต custom ตรงๆ)
-        google.script.run
-          .withSuccessHandler(function(res) {
-            if (res && res.status === 'error') {
-              $id('custCountBar').textContent = '❌ ' + (res.message || 'โหลดรายชื่อลูกค้าไม่สำเร็จ');
-              return;
-            }
-            const arr = (res && Array.isArray(res.customers)) ? res.customers
-              : (res && Array.isArray(res.data)) ? res.data
-              : (Array.isArray(res) ? res : []);
-            state.customers = arr;
-            renderCustomerCards();
-          })
-          .withFailureHandler(function(err) {
-            $id('custCountBar').textContent = '❌ โหลดรายชื่อลูกค้าไม่สำเร็จ: ' + err;
-          })
-          .getExpressCustomers(state.user, state.isSuper);
+      descEl.innerHTML = `<b style="color:#b45309;">${reason}</b><br>เปิด GPS แล้วลองใหม่ หรือกดข้ามไปกรอกข้อมูลก่อนได้ครับ`;
+      guideEl.innerHTML = guideHtml;
+      guideEl.style.display = guideHtml ? "block" : "none";
+      btnAllow.textContent = "🔄 เปิดแล้ว ลองจับ GPS อีกครั้ง";
+      setGpsUiBusy(false, "");
+    }
 
-        // 2) โหลดรายการสินค้าเบื้องหลัง
-        google.script.run
-          .withSuccessHandler(function(items) {
-            state.products = Array.isArray(items) ? items : [];
-            renderProductCards();
-          })
-          .getItemData();
+    function runSmartSilentGpsFirst() {
+      lastGpsFailCode = "GPS_OFF";
+      if (!navigator.geolocation) {
+        finishGpsModalAndReply({ ok: false, lat: null, lng: null, accuracy: null, status: "GPS_OFF", capturedAt: Date.now() });
+        return;
       }
 
-      // =========================================================================
-      // 2. STEPPER & NAVIGATION
-      // =========================================================================
-      window.goStep = function(targetStep) {
-        if (targetStep >= 2 && !state.customer) { showToast('⚠️ กรุณาเลือกลูกค้าก่อนครับ'); return; }
-        if (targetStep >= 3 && state.ctx.isOverdue && !state.header.overdueReason.trim()) {
-          openOverdueSheet();
-          return;
-        }
-        if (targetStep === 4 && state.cart.length === 0) { showToast('⚠️ กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการ'); return; }
+      gpsLoader.classList.add("show");
 
-        state.step = targetStep;
-        [1, 2, 3, 4, 5].forEach(function(n) {
-          $id('step' + n).classList.toggle('hidden', n !== targetStep);
-          const pill = $id('stPill' + n);
-          if (pill) {
-            pill.classList.remove('active', 'done');
-            if (n === targetStep) pill.classList.add('active');
-            else if (n < targetStep) pill.classList.add('done');
-          }
-        });
-
-        if (targetStep === 2) renderHeaderView();
-        if (targetStep === 3) renderProductCards();
-        if (targetStep === 4) renderReviewView();
-
-        renderBottomBar();
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      };
-
-      function renderBottomBar() {
-        const bar = $id('bottomBar');
-        const inner = $id('bottomBarInner');
-        if (state.step === 1 || state.step === 5) {
-          bar.classList.add('hidden');
-          return;
-        }
-        bar.classList.remove('hidden');
-
-        if (state.step === 2) {
-          inner.innerHTML =
-            '<button type="button" class="btn btn-ghost" onclick="goStep(1)">← ลูกค้า</button>' +
-            '<button type="button" class="btn btn-primary" onclick="goStep(3)">ถัดไป: เลือกยา →</button>';
-        } else if (state.step === 3) {
-          const sum = calcTotals().grandTotal;
-          inner.innerHTML =
-            '<button type="button" class="btn btn-ghost" onclick="goStep(2)">← หัวบิล</button>' +
-            '<button type="button" class="btn btn-green" onclick="goStep(4)">🛒 ตะกร้า (' + state.cart.length + ') • ฿' + fmtMoney(sum) + ' ›</button>';
-        } else if (state.step === 4) {
-          inner.innerHTML =
-            '<button type="button" class="btn btn-primary" style="height:52px; font-size:15.5px;" onclick="goStep(3)">➕ เพิ่มยา</button>' +
-            '<button type="button" id="btnFinalSubmit" class="btn btn-green" style="height:52px; font-size:15.5px;" onclick="confirmAndSubmitExpress()">✅ ยืนยันส่งออเดอร์</button>';
-        }
-      }
-
-      // =========================================================================
-      // 3. STEP 1: CUSTOMER CARD VIEW
-      // =========================================================================
-      function renderCustomerCards() {
-        const kw = ($id('searchCustInp').value || '').trim().toLowerCase();
-        $id('clrCustBtn').classList.toggle('show', kw.length > 0);
-
-        let list = state.customers;
-        if (kw) {
-          const tokens = kw.split(/\s+/).filter(Boolean);
-          list = list.filter(function(c) {
-            const codeRaw = String(c.contactCode || c.Contact || '').toLowerCase();
-            const codeClean = codeRaw.replace(/[-_\s]/g, '');
-            const hay = [codeRaw, codeClean, c.title, c.name, c.address, c.contactgroup].join(' ').toLowerCase();
-            return tokens.every(function(t) {
-              const tClean = t.replace(/[-_\s]/g, '');
-              return hay.indexOf(t) !== -1 || (tClean && codeClean.indexOf(tClean) !== -1);
-            });
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          finishGpsModalAndReply({
+            ok: true,
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: Math.round(pos.coords.accuracy || 0),
+            status: "OK",
+            capturedAt: Date.now()
           });
-        }
+        },
+        function(err) {
+          gpsLoader.classList.remove("show");
+          showGpsErrorHelp(err);
+          gpsModal.classList.add("show");
+        },
+        { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+      );
+    }
 
-        const showList = list.slice(0, 60);
-        $id('custCountBar').textContent = 'พบ ' + list.length.toLocaleString('th-TH') + ' รายชื่อ' + (list.length > 60 ? ' (แสดง 60 รายการแรก — พิมพ์เพิ่มเพื่อกรอง)' : '');
-
-        if (showList.length === 0) {
-          $id('custCardList').innerHTML = '<div style="text-align:center; padding:30px; color:var(--muted);">🔍 ไม่พบลูกค้าที่ตรงกับคำค้นหา</div>';
-          return;
-        }
-
-        let html = '';
-        showList.forEach(function(c, idx) {
-          const fullName = ((c.title ? (c.title + ' ') : '') + (c.name || '')).trim();
-          const origIdx = state.customers.indexOf(c);
-          html +=
-            '<div class="card is-normal" onclick="selectCustomer(' + origIdx + ')">' +
-              '<div class="card-title">🏥 ' + esc(fullName || '-') + '</div>' +
-              '<div class="card-sub">📍 ' + esc(c.address || '-') + '</div>' +
-              '<div class="pill-row">' +
-                '<span class="pill blue">รหัส: ' + esc(c.contactCode || '-') + '</span>' +
-                (c.contactgroup ? '<span class="pill green">เขต ' + esc(c.contactgroup) + '</span>' : '') +
-              '</div>' +
-            '</div>';
-        });
-        $id('custCardList').innerHTML = html;
+    function requestTopLevelGps() {
+      if (!navigator.geolocation) {
+        skipGpsModal();
+        return;
       }
 
-      window.clearCustSearch = function() {
-        $id('searchCustInp').value = '';
-        renderCustomerCards();
-      };
+      setGpsUiBusy(true, "🛰️ กำลังจับพิกัด GPS (หากมีกล่องขออนุญาตให้กด \"อนุญาต\")...");
 
-      window.selectCustomer = function(idx) {
-        const c = state.customers[idx];
-        if (!c) return;
-        state.customer = c;
-        state.ctx = { isOverdue: false, overdueInfo: '', prices: {}, priceType: '', shipTo: '' };
-        state.header = {
-          credit: '90',
-          discount: '0',
-          poNumber: '',
-          poFile: null,
-          billingDate: 'DEFAULT_NO_DATE',
-          remark: '',
-          overdueReason: ''
-        };
-        state.cart = [];
-
-        goStep(2);
-        showToast('⏳ กำลังเช็ก Overdue และราคาล่าสุด...');
-
-        google.script.run
-          .withSuccessHandler(function(res) {
-            if (!res || res.status !== 'success') return;
-            state.ctx = res;
-            if (res.shipTo && !state.header.remark) {
-              state.header.remark = 'จัดส่งที่: ' + res.shipTo;
-            }
-            renderHeaderView();
-            if (state.step === 3) renderProductCards();
-            if (res.isOverdue && !state.header.overdueReason) {
-              openOverdueSheet();
-            }
-          })
-          .getExpressCustomerContext(c.contactgroup || state.user, c.contactCode || '');
-      };
-
-      // =========================================================================
-      // 4. STEP 2: HEADER CARD + ONE-THUMB BOTTOM SHEETS
-      // =========================================================================
-      function renderHeaderView() {
-        const c = state.customer;
-        if (!c) return;
-        const fullName = ((c.title ? (c.title + ' ') : '') + (c.name || '')).trim();
-        $id('selCustBanner').innerHTML =
-          '<div class="card-title">🏥 ' + esc(fullName) + '</div>' +
-          '<div class="card-sub">📍 ' + esc(c.address || '-') + '</div>' +
-          '<div class="pill-row">' +
-            '<span class="pill blue">' + esc(c.contactCode || '-') + '</span>' +
-            '<span class="pill green">เขต ' + esc(c.contactgroup || state.user) + '</span>' +
-            (state.ctx.priceType ? '<span class="pill amber">' + esc(state.ctx.priceType) + '</span>' : '') +
-          '</div>';
-
-        const ovBanner = $id('overdueBanner');
-        if (state.ctx.isOverdue) {
-          ovBanner.classList.remove('hidden');
-          ovBanner.innerHTML =
-            '<div class="card-title" style="color:var(--red);">🚨 ลูกค้าติด Overdue (บังคับระบุเหตุผล)</div>' +
-            '<div class="card-sub">' + esc(state.ctx.overdueInfo || 'มีหนี้ค้างชำระเกินกำหนด') + '</div>' +
-            '<div style="margin-top:6px; font-size:13px; font-weight:600; color:#991b1b;">' +
-              (state.header.overdueReason ? ('✅ เหตุผล: ' + esc(state.header.overdueReason)) : '⚠️ แตะที่นี่เพื่อกรอกเหตุผลการติดตามหนี้') +
-            '</div>';
-        } else {
-          ovBanner.classList.add('hidden');
-        }
-
-        const cr = state.header.credit;
-        $id('hdrCreditVal').textContent = (cr === 'เงินสด' || cr === '0') ? 'เงินสด' : (cr + ' วัน');
-        $id('hdrDiscountVal').textContent = (Number(state.header.discount) || 0) + '%';
-
-        const poParts = [];
-        if (state.header.poNumber) poParts.push(state.header.poNumber);
-        if (state.header.poFile) poParts.push('📎 ' + state.header.poFile.name);
-        $id('hdrPoVal').textContent = poParts.length > 0 ? poParts.join(' • ') : 'ไม่ระบุ';
-
-        $id('hdrDateVal').textContent = (state.header.billingDate && state.header.billingDate !== 'DEFAULT_NO_DATE')
-          ? state.header.billingDate : 'ปกติ (ไม่ระบุ)';
-        $id('hdrRemarkVal').textContent = state.header.remark || '-';
-      }
-
-      function openSheet(title, html) {
-        $id('sheetTitle').textContent = title;
-        $id('sheetBody').innerHTML = html;
-        $id('sheetBackdrop').classList.add('open');
-      }
-      window.closeSheet = function() {
-        $id('sheetBackdrop').classList.remove('open');
-      };
-
-      // --- Overdue Sheet (บังคับกรอกเหตุผล) ---
-      window.openOverdueSheet = function() {
-        openSheet('🚨 บังคับระบุเหตุผล (ลูกค้าติด Overdue)',
-          '<div style="background:var(--red-soft); border:1px solid #fecaca; border-radius:12px; padding:10px 12px; color:#991b1b; font-size:13px;">' +
-            esc(state.ctx.overdueInfo || 'ลูกค้ารายนี้มีรายการค้างชำระเกินกำหนด กรุณาระบุเหตุผลการติดตามหนี้ก่อนสั่งซื้อ') +
-          '</div>' +
-          '<div>' +
-            '<label class="field-lbl">เหตุผลการติดตามหนี้ / กำหนดชำระ *</label>' +
-            '<textarea id="ovReasonInp" class="inp" placeholder="ระบุเหตุผลที่ลูกค้ายังไม่ชำระ และวันนัดชำระ...">' + esc(state.header.overdueReason) + '</textarea>' +
-          '</div>' +
-          '<button type="button" class="btn btn-primary" onclick="saveOverdueReason()">บันทึกเหตุผล</button>'
-        );
-      };
-      window.saveOverdueReason = function() {
-        const val = ($id('ovReasonInp').value || '').trim();
-        if (!val) { showToast('⚠️ กรุณาระบุเหตุผลก่อนครับ'); return; }
-        state.header.overdueReason = val;
-        closeSheet();
-        renderHeaderView();
-      };
-
-      // --- Credit Sheet: เงินสด / 1 / 15 / 30 / 60 / 90 วัน ---
-      window.openCreditSheet = function() {
-        const presets = ['เงินสด', '1', '15', '30', '60', '90'];
-        let chips = '<div class="chip-grid">';
-        presets.forEach(function(v) {
-          const lbl = (v === 'เงินสด') ? 'เงินสด' : (v + ' วัน');
-          const act = (String(state.header.credit) === v) ? ' active' : '';
-          chips += '<button type="button" class="chip-btn' + act + '" onclick="pickCredit(\'' + v + '\')">' + lbl + '</button>';
-        });
-        chips += '</div>';
-        openSheet('💳 เลือกเครดิต',
-          chips +
-          '<div>' +
-            '<label class="field-lbl">หรือกรอกจำนวนวันเอง</label>' +
-            '<input type="number" id="customCreditInp" class="inp" placeholder="เช่น 45" value="' + esc(presets.indexOf(String(state.header.credit)) === -1 ? state.header.credit : '') + '">' +
-          '</div>' +
-          '<button type="button" class="btn btn-primary" onclick="saveCustomCredit()">ตกลง</button>'
-        );
-      };
-      window.pickCredit = function(v) {
-        state.header.credit = v;
-        closeSheet();
-        renderHeaderView();
-      };
-      window.saveCustomCredit = function() {
-        const v = ($id('customCreditInp').value || '').trim();
-        if (v) state.header.credit = v;
-        closeSheet();
-        renderHeaderView();
-      };
-
-      // --- Discount Sheet: 1% / 1.5% / 3% / 5% (ไม่กรอก = 0) ---
-      window.openDiscountSheet = function() {
-        const presets = ['0', '1', '1.5', '3', '5'];
-        let chips = '<div class="chip-grid">';
-        presets.forEach(function(v) {
-          const lbl = (v === '0') ? '0% (ไม่ลด)' : (v + '%');
-          const act = (String(state.header.discount) === v) ? ' active' : '';
-          chips += '<button type="button" class="chip-btn' + act + '" onclick="pickDiscount(\'' + v + '\')">' + lbl + '</button>';
-        });
-        chips += '</div>';
-        openSheet('🏷️ เลือกส่วนลดท้ายบิล',
-          chips +
-          '<div>' +
-            '<label class="field-lbl">หรือกรอก % ส่วนลดเอง (เว้นว่าง = 0%)</label>' +
-            '<input type="number" step="0.1" id="customDiscInp" class="inp" placeholder="เช่น 2.5" value="' + esc(presets.indexOf(String(state.header.discount)) === -1 ? state.header.discount : '') + '">' +
-          '</div>' +
-          '<button type="button" class="btn btn-primary" onclick="saveCustomDiscount()">ตกลง</button>'
-        );
-      };
-      window.pickDiscount = function(v) {
-        state.header.discount = v;
-        recalcCartDiscounts();
-        closeSheet();
-        renderHeaderView();
-      };
-      window.saveCustomDiscount = function() {
-        const v = ($id('customDiscInp').value || '').trim();
-        state.header.discount = v ? String(parseFloat(v) || 0) : '0';
-        recalcCartDiscounts();
-        closeSheet();
-        renderHeaderView();
-      };
-
-      function recalcCartDiscounts() {
-        const dPct = parseFloat(state.header.discount) || 0;
-        state.cart.forEach(function(it) {
-          it.discountPct = dPct;
-          it.rawTotal = it.qty * it.price;
-          it.discountAmt = it.rawTotal * (dPct / 100);
-          it.netTotal = it.rawTotal - it.discountAmt;
-        });
-      }
-
-      // --- PO Number & File Sheet ---
-      window.openPoSheet = function() {
-        openSheet('🧾 เลขที่ PO / แนบไฟล์ PO',
-          '<div>' +
-            '<label class="field-lbl">เลขที่ใบสั่งซื้อ (PO Number)</label>' +
-            '<input type="text" id="poNumInp" class="inp" placeholder="ระบุเลข PO (ถ้ามี)" value="' + esc(state.header.poNumber) + '">' +
-          '</div>' +
-          '<div>' +
-            '<label class="field-lbl">แนบไฟล์รูป / PDF ใบ PO (ไม่บังคับ)</label>' +
-            '<input type="file" id="poFileInp" class="inp" style="padding-top:10px;" accept="image/*,.pdf">' +
-            (state.header.poFile ? '<div style="font-size:12px; color:var(--green-dark); margin-top:4px;">📎 แนบไว้แล้ว: ' + esc(state.header.poFile.name) + '</div>' : '') +
-          '</div>' +
-          '<button type="button" class="btn btn-primary" onclick="savePoSheet()">บันทึกข้อมูล PO</button>'
-        );
-      };
-      window.savePoSheet = function() {
-        state.header.poNumber = ($id('poNumInp').value || '').trim();
-        const fileInp = $id('poFileInp');
-        if (fileInp && fileInp.files && fileInp.files[0]) {
-          const f = fileInp.files[0];
-          const reader = new FileReader();
-          reader.onload = function(e) {
-            state.header.poFile = { name: f.name, mimeType: f.type || 'application/octet-stream', base64: e.target.result };
-            closeSheet();
-            renderHeaderView();
-          };
-          reader.readAsDataURL(f);
-        } else {
-          closeSheet();
-          renderHeaderView();
-        }
-      };
-
-      // --- Billing Date Sheet ---
-      window.openBillingDateSheet = function() {
-        openSheet('📅 วันออกบิลพิเศษ',
-          '<div>' +
-            '<label class="field-lbl">เลือกวันที่ต้องการให้ออกบิล (วว/ดด/ปปปป)</label>' +
-            '<input type="text" id="billDateFpInp" class="inp" placeholder="แตะเพื่อเลือกวันที่" value="' + esc(state.header.billingDate !== 'DEFAULT_NO_DATE' ? state.header.billingDate : '') + '" readonly>' +
-          '</div>' +
-          '<div style="display:flex; gap:8px;">' +
-            '<button type="button" class="btn btn-ghost" onclick="clearBillingDate()">ล้าง (ใช้วันปกติ)</button>' +
-            '<button type="button" class="btn btn-primary" onclick="saveBillingDate()">ตกลง</button>' +
-          '</div>'
-        );
-        if (typeof window.flatpickr === 'function') {
-          window.flatpickr('#billDateFpInp', { locale: 'th', dateFormat: 'd/m/Y', disableMobile: true });
-        }
-      };
-      window.clearBillingDate = function() {
-        state.header.billingDate = 'DEFAULT_NO_DATE';
-        closeSheet();
-        renderHeaderView();
-      };
-      window.saveBillingDate = function() {
-        const v = ($id('billDateFpInp').value || '').trim();
-        state.header.billingDate = v || 'DEFAULT_NO_DATE';
-        closeSheet();
-        renderHeaderView();
-      };
-
-      // --- Remark / Ship-to Sheet ---
-      window.openRemarkSheet = function() {
-        openSheet('📝 หมายเหตุ / ที่อยู่จัดส่ง (Ship-to)',
-          '<div>' +
-            '<label class="field-lbl">หมายเหตุถึงฝ่ายจัดบิล / คลังสินค้า</label>' +
-            '<textarea id="remarkInp" class="inp" placeholder="ระบุหมายเหตุหรือที่อยู่จัดส่งเพิ่มเติม...">' + esc(state.header.remark) + '</textarea>' +
-          '</div>' +
-          '<button type="button" class="btn btn-primary" onclick="saveRemark()">บันทึกหมายเหตุ</button>'
-        );
-      };
-      window.saveRemark = function() {
-        state.header.remark = ($id('remarkInp').value || '').trim();
-        closeSheet();
-        renderHeaderView();
-      };
-
-      // =========================================================================
-      // 5. STEP 3: PRODUCT CARD VIEW + ADD TO CART SHEET
-      // =========================================================================
-      function renderCustomerHistorySection_() {
-        const host = $id('custHistorySection');
-        if (!host) return;
-        const kw = ($id('searchProdInp').value || '').trim();
-        const cbMap = (state.ctx && state.ctx.prices) ? state.ctx.prices : {};
-        const cbKeys = Object.keys(cbMap);
-
-        // แสดงกล่องประวัติยาที่เคยซื้อเมื่อยังไม่ได้พิมพ์ค้นหา (หรือมีประวัติอย่างน้อย 1 ตัว)
-        if (kw || cbKeys.length === 0 || state.products.length === 0) {
-          host.classList.add('hidden');
-          host.innerHTML = '';
-          return;
-        }
-
-        const matchedHist = [];
-        for (let i = 0; i < state.products.length; i++) {
-          const p = state.products[i];
-          if (p && p.barcode && cbMap[p.barcode]) {
-            matchedHist.push({ origIdx: i, p: p, cb: cbMap[p.barcode] });
-          }
-        }
-
-        if (matchedHist.length === 0) {
-          host.classList.add('hidden');
-          host.innerHTML = '';
-          return;
-        }
-
-        const topHist = matchedHist.slice(0, 12);
-        let hHtml =
-          '<div class="hist-box">' +
-            '<div class="hist-head">' +
-              '<span>🕒 ประวัติยาที่ลูกค้ารายนี้เคยสั่งซื้อ (' + matchedHist.length + ' รายการ)</span>' +
-              '<span style="font-size:11.5px; font-weight:500;">แตะเพื่อสั่งซ้ำ</span>' +
-            '</div>' +
-            '<div class="card-list">';
-
-        topHist.forEach(function(item) {
-          const p = item.p, cb = item.cb;
-          const thumb = p.rawUrl ? getThumbUrl(p.rawUrl) : '';
-          const imgHtml = thumb
-            ? '<img src="' + esc(thumb) + '" class="prod-thumb" referrerpolicy="no-referrer">'
-            : '<div class="prod-thumb">ไม่มีรูป</div>';
-
-          hHtml +=
-            '<div class="prod-card" style="border-color:#86efac;" onclick="openAddProductSheet(' + item.origIdx + ')">' +
-              imgHtml +
-              '<div class="prod-info">' +
-                '<div class="prod-name">' + esc(p.name) + '</div>' +
-                '<div class="pill-row">' +
-                  '<span class="pill green">฿' + fmtMoney(cb.price) + '</span>' +
-                  (cb.docDate ? '<span class="pill blue">📅 ' + esc(cb.docDate) + '</span>' : '') +
-                  (cb.docNo ? '<span class="pill">🧾 ' + esc(cb.docNo) + '</span>' : '') +
-                '</div>' +
-              '</div>' +
-            '</div>';
-        });
-
-        hHtml += '</div></div>';
-        host.innerHTML = hHtml;
-        host.classList.remove('hidden');
-      }
-
-      function renderProductCards() {
-        renderCustomerHistorySection_();
-        const kw = ($id('searchProdInp').value || '').trim().toLowerCase();
-        $id('clrProdBtn').classList.toggle('show', kw.length > 0);
-
-        let list = state.products;
-        if (kw) {
-          const tokens = kw.split(/\s+/).filter(Boolean);
-          list = list.filter(function(p) {
-            const hay = [p.name, p.alis, p.barcode, p.packageInfo].join(' ').toLowerCase();
-            return tokens.every(function(t) { return hay.indexOf(t) !== -1; });
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          setGpsUiBusy(false, "");
+          finishGpsModalAndReply({
+            ok: true,
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: Math.round(pos.coords.accuracy || 0),
+            status: "OK",
+            capturedAt: Date.now()
           });
-        }
+        },
+        function(err) {
+          showGpsErrorHelp(err);
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      );
+    }
 
-        const showList = list.slice(0, 50);
-        $id('prodCountBar').textContent = 'พบ ' + list.length.toLocaleString('th-TH') + ' รายการ' + (list.length > 50 ? ' (แสดง 50 รายการแรก — พิมพ์เพิ่มเพื่อกรอง)' : '');
+    window.addEventListener("message", function(event) {
+      if (!event.data || event.data.type !== "PREMED_OPEN_GPS_MODAL") return;
 
-        if (showList.length === 0) {
-          $id('prodCardList').innerHTML = '<div style="text-align:center; padding:30px; color:var(--muted);">🔍 ไม่พบสินค้าที่ตรงกับคำค้นหา</div>';
-          return;
-        }
+      activeModalSource = event.source;
+      activeModalReqId = event.data.reqId || Date.now();
 
-        const cbMap = state.ctx.prices || {};
-        let html = '';
-        showList.forEach(function(p) {
-          const origIdx = state.products.indexOf(p);
-          const thumb = p.rawUrl ? getThumbUrl(p.rawUrl) : '';
-          const cb = p.barcode ? cbMap[p.barcode] : null;
-          const imgHtml = thumb
-            ? '<img src="' + esc(thumb) + '" class="prod-thumb" referrerpolicy="no-referrer">'
-            : '<div class="prod-thumb">ไม่มีรูป</div>';
-
-          html +=
-            '<div class="prod-card" onclick="openAddProductSheet(' + origIdx + ')">' +
-              imgHtml +
-              '<div class="prod-info">' +
-                '<div class="prod-name">' + esc(p.name) + '</div>' +
-                '<div class="pill-row">' +
-                  (p.barcode ? '<span class="pill">' + esc(p.barcode) + '</span>' : '') +
-                  (p.packageInfo ? '<span class="pill blue">📦 ' + esc(p.packageInfo) + '</span>' : '') +
-                  (cb ? '<span class="pill green">เดิม ฿' + fmtMoney(cb.price) + (cb.docDate ? (' • ' + esc(cb.docDate)) : '') + (cb.docNo ? (' • ' + esc(cb.docNo)) : '') + '</span>' : '') +
-                '</div>' +
-              '</div>' +
-            '</div>';
-        });
-        $id('prodCardList').innerHTML = html;
+      if (event.source) {
+        try {
+          event.source.postMessage({ type: "PREMED_GPS_MODAL_ACK", reqId: activeModalReqId }, "*");
+        } catch (e) {}
       }
 
-      window.clearProdSearch = function() {
-        $id('searchProdInp').value = '';
-        renderProductCards();
-      };
+      runSmartSilentGpsFirst();
+    });
 
-      window.openAddProductSheet = function(prodIdx, editCartIdx) {
-        const p = state.products[prodIdx];
-        if (!p) return;
-        const existing = (editCartIdx !== undefined && state.cart[editCartIdx]) ? state.cart[editCartIdx] : null;
-        const cb = p.barcode ? (state.ctx.prices || {})[p.barcode] : null;
-        const initQty = existing ? existing.qty : 1;
-        const initPrice = existing ? existing.price : (cb ? cb.price : '');
-        const thumb = p.rawUrl ? getThumbUrl(p.rawUrl) : '';
+    // =========================================================================
+    // 5. BOOT: ตรวจ LINE + รองรับลิงก์ตรง ?app=order หรือ ?app=hub
+    // =========================================================================
+    // =========================================================================
+    // 4.5 DRAGGABLE FLOATING DOCK (ลากย้ายปุ่มลอย OFFICE / ORDER ได้อิสระ + จำตำแหน่ง)
+    // =========================================================================
+    (function initDraggableDock() {
+      const POS_KEY = "premed_office_dock_pos_v1";
+      let dragging = false, moved = false;
+      let startX = 0, startY = 0, origLeft = 0, origTop = 0;
 
-        const oldPriceInfoHtml = cb
-          ? '<div class="old-price-box">' +
-              '<div><b>💡 ประวัติราคาเดิมของลูกค้ารายนี้:</b> <span style="font-size:15px; font-weight:800;">฿' + fmtMoney(cb.price) + '</span></div>' +
-              '<div style="font-size:12px; margin-top:2px;">📅 วันที่: <b>' + esc(cb.docDate || '-') + '</b> &nbsp;•&nbsp; 🧾 เลขที่บิล: <b>' + esc(cb.docNo || '-') + '</b></div>' +
-            '</div>'
-          : '<div class="no-price-box">⚠️ ยังไม่มีประวัติการซื้อสินค้านี้ของลูกค้ารายนี้</div>';
-
-        openSheet(existing ? '✏️ แก้ไขรายการสินค้า' : '➕ เพิ่มสินค้าลงตะกร้า',
-          '<div style="display:flex; gap:12px; align-items:center; background:#f8fafc; padding:10px; border-radius:12px; border:1px solid var(--border);">' +
-            (thumb ? '<img src="' + esc(thumb) + '" class="prod-thumb" referrerpolicy="no-referrer">' : '<div class="prod-thumb">ไม่มีรูป</div>') +
-            '<div style="flex:1; min-width:0;">' +
-              '<div style="font-weight:700; font-size:14px; line-height:1.3;">' + esc(p.name) + '</div>' +
-              '<div style="font-size:12px; color:var(--muted); margin-top:3px;">' +
-                (p.barcode ? ('[' + esc(p.barcode) + '] ') : '') +
-                (p.packageInfo ? ('📦 ' + esc(p.packageInfo)) : '') +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-          oldPriceInfoHtml +
-          '<div>' +
-            '<label class="field-lbl">จำนวน *</label>' +
-            '<input type="number" id="addQtyInp" class="inp" value="' + esc(initQty) + '" min="1" step="1" placeholder="ระบุจำนวน">' +
-          '</div>' +
-          '<div>' +
-            '<label class="field-lbl">ราคาต่อหน่วย (บาท) *</label>' +
-            '<input type="number" id="addPriceInp" class="inp" step="0.01" placeholder="ระบุราคา" value="' + esc(initPrice) + '">' +
-          '</div>' +
-          '<button type="button" class="btn btn-green btn-big" onclick="confirmAddCartItem(' + prodIdx + ', ' + (editCartIdx !== undefined ? editCartIdx : -1) + ')">' +
-            (existing ? '💾 บันทึกการแก้ไข' : '➕ เพิ่มลงตะกร้า') +
-          '</button>'
-        );
-      };
-
-      window.bumpQty = function(delta) {
-        const inp = $id('addQtyInp');
-        const cur = parseFloat(inp.value) || 0;
-        inp.value = Math.max(1, cur + delta);
-      };
-
-      window.confirmAddCartItem = function(prodIdx, editCartIdx) {
-        const p = state.products[prodIdx];
-        const qty = parseFloat($id('addQtyInp').value);
-        const price = parseFloat($id('addPriceInp').value);
-        if (!p || isNaN(qty) || qty <= 0 || isNaN(price) || price < 0) {
-          showToast('⚠️ กรุณาระบุจำนวนและราคาให้ถูกต้อง');
-          return;
-        }
-
-        const dPct = parseFloat(state.header.discount) || 0;
-        const rawTotal = qty * price;
-        const discountAmt = rawTotal * (dPct / 100);
-        const netTotal = rawTotal - discountAmt;
-
-        const itemObj = {
-          prodIdx: prodIdx,
-          barcode: p.barcode || '',
-          name: p.name || '',
-          packageInfo: p.packageInfo || '',
-          qty: qty,
-          price: price,
-          rawTotal: rawTotal,
-          discountPct: dPct,
-          discountAmt: discountAmt,
-          netTotal: netTotal,
-          imgRaw: p.rawUrl || '',
-          imgUrl: p.rawUrl ? getThumbUrl(p.rawUrl) : '',
-          imgBase64: ''
+      function clampDock(leftPx, topPx) {
+        const vw = window.innerWidth || 375;
+        const vh = window.innerHeight || 667;
+        const rect = floatingDock.getBoundingClientRect();
+        const w = rect.width > 20 ? rect.width : 200;
+        const h = rect.height > 20 ? rect.height : 46;
+        return {
+          left: Math.min(Math.max(8, leftPx), Math.max(8, vw - w - 8)),
+          top:  Math.min(Math.max(8, topPx),  Math.max(8, vh - h - 8))
         };
-
-        if (editCartIdx >= 0 && state.cart[editCartIdx]) {
-          state.cart[editCartIdx] = itemObj;
-        } else {
-          state.cart.push(itemObj);
-        }
-
-        // แอบโหลด Base64 เบื้องหลังไว้สำหรับแคปสลิปใบเสร็จ
-        if (itemObj.imgRaw) {
-          google.script.run.withSuccessHandler(function(b64) {
-            if (b64) itemObj.imgBase64 = b64;
-          }).getSingleImage(itemObj.imgRaw);
-        }
-
-        closeSheet();
-        renderBottomBar();
-        if (state.step === 4) renderReviewView();
-        showToast('✅ ' + (editCartIdx >= 0 ? 'แก้ไข' : 'เพิ่ม') + 'รายการแล้ว');
-      };
-
-      // =========================================================================
-      // 6. STEP 4: REVIEW & ONE-SHOT SUBMIT
-      // =========================================================================
-      function calcTotals() {
-        let sumNet = 0;
-        state.cart.forEach(function(it) { sumNet += (Number(it.netTotal) || 0); });
-        return { grandTotal: sumNet };
       }
 
-      function renderReviewView() {
-        const c = state.customer;
-        const fullName = ((c.title ? (c.title + ' ') : '') + (c.name || '')).trim();
-        const cr = (state.header.credit === 'เงินสด' || state.header.credit === '0') ? 'เงินสด' : (state.header.credit + ' วัน');
-
-        $id('reviewHeaderCard').innerHTML =
-          '<div class="card-title">🏥 ' + esc(fullName) + '</div>' +
-          '<div class="card-sub">📍 ' + esc(c.address || '-') + '</div>' +
-          '<div class="pill-row">' +
-            '<span class="pill blue">เครดิต: ' + esc(cr) + '</span>' +
-            '<span class="pill amber">ส่วนลด: ' + esc(state.header.discount) + '%</span>' +
-            (state.header.poNumber ? '<span class="pill">PO: ' + esc(state.header.poNumber) + '</span>' : '') +
-            (state.header.billingDate !== 'DEFAULT_NO_DATE' ? '<span class="pill green">ออกบิล: ' + esc(state.header.billingDate) + '</span>' : '') +
-          '</div>' +
-          (state.header.overdueReason ? '<div style="margin-top:6px; font-size:12px; color:var(--red);">🚨 Overdue: ' + esc(state.header.overdueReason) + '</div>' : '') +
-          (state.header.remark ? '<div style="margin-top:4px; font-size:12.5px; color:var(--sub);">📝 ' + esc(state.header.remark) + '</div>' : '');
-
-        $id('reviewItemCount').textContent = state.cart.length;
-
-        let listHtml = '';
-        state.cart.forEach(function(it, idx) {
-          const imgSrc = it.imgBase64 || it.imgUrl;
-          listHtml +=
-            '<div class="prod-card" style="cursor:default;">' +
-              (imgSrc ? '<img src="' + esc(imgSrc) + '" class="prod-thumb" referrerpolicy="no-referrer">' : '<div class="prod-thumb">ไม่มีรูป</div>') +
-              '<div class="prod-info">' +
-                '<div class="prod-name">' + (idx + 1) + '. ' + esc(it.name) + '</div>' +
-                '<div style="font-size:12.5px; color:var(--sub); margin-top:4px;">' +
-                  '<b>' + it.qty + '</b> × ฿' + fmtMoney(it.price) +
-                  (it.discountPct > 0 ? (' <span style="color:var(--red);">(-' + it.discountPct + '%)</span>') : '') +
-                  ' = <b style="color:var(--blue);">฿' + fmtMoney(it.netTotal) + '</b>' +
-                '</div>' +
-                '<div style="display:flex; gap:8px; margin-top:6px;">' +
-                  '<button type="button" class="pill amber" style="border:none; cursor:pointer;" onclick="openAddProductSheet(' + it.prodIdx + ', ' + idx + ')">✏️ แก้ไข</button>' +
-                  '<button type="button" class="pill red" style="border:none; cursor:pointer;" onclick="removeCartItem(' + idx + ')">🗑️ ลบ</button>' +
-                '</div>' +
-              '</div>' +
-            '</div>';
-        });
-        $id('reviewCartList').innerHTML = listHtml;
-
-        const tot = calcTotals();
-        $id('reviewTotalsCard').innerHTML =
-          '<div class="sum-row"><span>จำนวนรายการทั้งหมด</span><b>' + state.cart.length + ' รายการ</b></div>' +
-          '<div class="sum-row grand"><span>ยอดสุทธิรวมทั้งสิ้น</span><span>฿' + fmtMoney(tot.grandTotal) + '</span></div>';
+      function applyPos(leftPx, topPx) {
+        const c = clampDock(leftPx, topPx);
+        floatingDock.style.left = c.left + "px";
+        floatingDock.style.top = c.top + "px";
+        floatingDock.style.right = "auto";
+        floatingDock.style.bottom = "auto";
       }
 
-      window.removeCartItem = function(idx) {
-        state.cart.splice(idx, 1);
-        if (state.cart.length === 0) { goStep(3); return; }
-        renderReviewView();
-        renderBottomBar();
-      };
-
-      window.confirmAndSubmitExpress = function() {
-        if (state.isSubmitting) return;
-        if (state.cart.length === 0) { showToast('⚠️ ไม่มีสินค้าในตะกร้า'); return; }
-        if (state.ctx.isOverdue && !state.header.overdueReason.trim()) { openOverdueSheet(); return; }
-
-        state.isSubmitting = true;
-        const btn = $id('btnFinalSubmit');
-        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> กำลังบันทึก...'; }
-
-        const c = state.customer;
-        const fullName = ((c.title ? (c.title + ' ') : '') + (c.name || '')).trim();
-
-        const payload = {
-          user: state.user,
-          group: c.contactgroup || state.user,
-          contactCode: c.contactCode || '',
-          contactName: fullName,
-          address: c.address || '-',
-          credit: state.header.credit,
-          discount: state.header.discount,
-          poNumber: state.header.poNumber,
-          poFile: state.header.poFile,
-          billingDate: state.header.billingDate,
-          remark: state.header.remark,
-          overdueReason: state.header.overdueReason,
-          items: state.cart.map(function(it) {
-            return {
-              barcode: it.barcode,
-              name: it.name,
-              qty: it.qty,
-              price: it.price,
-              discountPct: it.discountPct,
-              netTotal: it.netTotal,
-              imgRaw: it.imgRaw
-            };
-          })
-        };
-
-        google.script.run
-          .withSuccessHandler(function(res) {
-            state.isSubmitting = false;
-            if (!res || res.status !== 'success') {
-              if (btn) { btn.disabled = false; btn.textContent = '✅ ยืนยันส่งออเดอร์'; }
-              showToast('❌ ' + ((res && res.message) ? res.message : 'บันทึกไม่สำเร็จ'));
-              return;
-            }
-            state.lastOid = res.oid;
-            renderReceiptAndSend(res, fullName);
-          })
-          .withFailureHandler(function(err) {
-            state.isSubmitting = false;
-            if (btn) { btn.disabled = false; btn.textContent = '✅ ยืนยันส่งออเดอร์'; }
-            showToast('❌ เชื่อมต่อขัดข้อง: ' + err);
-          })
-          .submitExpressOrderOneShot(payload);
-      };
-
-      function renderReceiptAndSend(res, fullName) {
-        const tot = calcTotals();
-        const cr = (state.header.credit === 'เงินสด' || state.header.credit === '0') ? 'เงินสด' : (state.header.credit + ' วัน');
-
-        let rowsHtml = '';
-        state.cart.forEach(function(it, i) {
-          const imgTag = it.imgBase64
-            ? '<img src="' + it.imgBase64 + '" style="width:42px; height:42px; object-fit:contain; border-radius:6px; border:1px solid #e2e8f0; flex-shrink:0;">'
-            : '';
-          rowsHtml +=
-            '<div style="display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px dashed #e2e8f0; font-size:12.5px;">' +
-              imgTag +
-              '<div style="flex:1; min-width:0;">' +
-                '<div style="font-weight:600; color:#0f172a;">' + (i + 1) + '. ' + esc(it.name) + '</div>' +
-                '<div style="color:#475569;">' + it.qty + ' × ฿' + fmtMoney(it.price) + (it.discountPct > 0 ? (' (-' + it.discountPct + '%)') : '') + '</div>' +
-              '</div>' +
-              '<div style="font-weight:700; color:#1a73e8; white-space:nowrap;">฿' + fmtMoney(it.netTotal) + '</div>' +
-            '</div>';
-        });
-
-        $id('doneOidText').textContent = '🧾 เลขที่ออเดอร์: ' + res.oid;
-        $id('receiptCaptureNode').innerHTML =
-          '<div style="text-align:center; border-bottom:2px solid #1e3a8a; padding-bottom:8px; margin-bottom:10px;">' +
-            '<div style="font-size:16px; font-weight:800; color:#1e3a8a;">⚡ PREMED EXPRESS ORDER</div>' +
-            '<div style="font-size:12px; color:#475569;">เลขที่: <b>' + esc(res.oid) + '</b> • ' + esc(res.dateStr || '') + '</div>' +
-          '</div>' +
-          '<div style="font-size:13px; line-height:1.5; margin-bottom:10px; background:#f8fafc; padding:10px; border-radius:10px;">' +
-            '<div><b>ลูกค้า:</b> ' + esc(fullName) + ' (' + esc(state.customer.contactCode || '-') + ')</div>' +
-            '<div><b>เขต:</b> ' + esc(state.customer.contactgroup || state.user) + ' • <b>เครดิต:</b> ' + esc(cr) + ' • <b>ส่วนลด:</b> ' + esc(state.header.discount) + '%</div>' +
-            (state.header.poNumber ? '<div><b>PO:</b> ' + esc(state.header.poNumber) + '</div>' : '') +
-            (res.finalRemark ? '<div style="color:#b45309;"><b>หมายเหตุ:</b> ' + esc(res.finalRemark) + '</div>' : '') +
-          '</div>' +
-          rowsHtml +
-          '<div style="display:flex; justify-content:space-between; font-size:16px; font-weight:800; color:#1557b0; padding-top:10px;">' +
-            '<span>ยอดสุทธิรวม (' + state.cart.length + ' รายการ)</span>' +
-            '<span>฿' + fmtMoney(tot.grandTotal) + '</span>' +
-          '</div>';
-
-        goStep(5);
-
-        // แคปรูปสลิปด้วย html2canvas -> เซฟ Drive + ส่ง Telegram
-        setTimeout(function() {
-          if (typeof html2canvas !== 'function') {
-            $id('doneNotifyStatus').textContent = '✅ บันทึกออเดอร์แล้ว (ไม่สามารถแคปรูปอัตโนมัติได้)';
-            return;
+      function restorePos() {
+        try {
+          const raw = localStorage.getItem(POS_KEY);
+          if (!raw) return;
+          const pos = JSON.parse(raw);
+          if (typeof pos.left === "number" && typeof pos.top === "number") {
+            applyPos(pos.left, pos.top);
           }
-          html2canvas($id('receiptCaptureNode'), { scale: 2, backgroundColor: '#ffffff', useCORS: true })
-            .then(function(canvas) {
-              const dataUrl = canvas.toDataURL('image/png');
-              state.lastReceiptDataUrl = dataUrl;
-              $id('btnDownloadSlip').disabled = false;
-
-              google.script.run
-                .withSuccessHandler(function(nRes) {
-                  const tgTxt = (nRes && nRes.telegramSent) ? 'ส่ง Telegram แล้ว' : 'บันทึก Drive แล้ว';
-                  $id('doneNotifyStatus').textContent = '✅ ' + tgTxt + ' เรียบร้อยครับ';
-                })
-                .withFailureHandler(function() {
-                  $id('doneNotifyStatus').textContent = '⚠️ บันทึกออเดอร์แล้ว แต่ส่งสลิปไม่สำเร็จ (สามารถกดบันทึกรูปด้านล่างได้)';
-                })
-                .saveExpressReceiptAndNotify({
-                  oid: res.oid,
-                  user: state.user,
-                  group: state.customer.contactgroup || state.user,
-                  contactCode: state.customer.contactCode || '',
-                  contactName: fullName,
-                  itemCount: state.cart.length,
-                  grandTotalText: fmtMoney(tot.grandTotal),
-                  imageBase64: dataUrl
-                });
-            });
-        }, 350);
+        } catch (e) {}
       }
 
-      window.downloadReceiptPng = function() {
-        if (!state.lastReceiptDataUrl) return;
-        const a = document.createElement('a');
-        a.href = state.lastReceiptDataUrl;
-        a.download = (state.lastOid || 'EXPRESS') + '.png';
-        a.click();
-      };
+      function onStart(clientX, clientY) {
+        const rect = floatingDock.getBoundingClientRect();
+        dragging = true;
+        moved = false;
+        startX = clientX;
+        startY = clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+        floatingDock.classList.add("is-dragging");
+      }
 
-      window.startFreshExpressOrder = function() {
-        state.customer = null;
-        state.cart = [];
-        state.lastReceiptDataUrl = '';
-        state.lastOid = '';
-        $id('searchCustInp').value = '';
-        $id('searchProdInp').value = '';
-        goStep(1);
-        renderCustomerCards();
-      };
+      function onMove(clientX, clientY) {
+        if (!dragging) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+        if (moved) applyPos(origLeft + dx, origTop + dy);
+      }
 
-      // Bind search inputs
-      $id('searchCustInp').addEventListener('input', renderCustomerCards);
-      $id('searchProdInp').addEventListener('input', renderProductCards);
+      function onEnd() {
+        if (!dragging) return;
+        dragging = false;
+        floatingDock.classList.remove("is-dragging");
+        if (moved) {
+          const rect = floatingDock.getBoundingClientRect();
+          try {
+            localStorage.setItem(POS_KEY, JSON.stringify({ left: Math.round(rect.left), top: Math.round(rect.top) }));
+          } catch (e) {}
+          // กันการลั่นคลิกปุ่มตอนเพิ่งปล่อยนิ้วจากการลาก
+          floatingDock.dataset.justDragged = "1";
+          setTimeout(function() { delete floatingDock.dataset.justDragged; }, 180);
+        }
+      }
 
-      window.addEventListener('DOMContentLoaded', bootAuth);
+      floatingDock.addEventListener("click", function(ev) {
+        if (floatingDock.dataset.justDragged === "1") {
+          ev.preventDefault();
+          ev.stopPropagation();
+        }
+      }, true);
+
+      floatingDock.addEventListener("mousedown", function(e) { onStart(e.clientX, e.clientY); });
+      document.addEventListener("mousemove", function(e) { if (dragging) onMove(e.clientX, e.clientY); });
+      document.addEventListener("mouseup", onEnd);
+
+      floatingDock.addEventListener("touchstart", function(e) {
+        if (e.touches && e.touches.length === 1) {
+          onStart(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+      document.addEventListener("touchmove", function(e) {
+        if (dragging && e.touches && e.touches.length === 1) {
+          onMove(e.touches[0].clientX, e.touches[0].clientY);
+          if (moved) e.preventDefault();
+        }
+      }, { passive: false });
+      document.addEventListener("touchend", onEnd);
+
+      window.addEventListener("resize", function() {
+        if (floatingDock.style.left && floatingDock.style.left !== "auto") {
+          const rect = floatingDock.getBoundingClientRect();
+          applyPos(rect.left, rect.top);
+        }
+      });
+
+      restorePos();
     })();
+
+    window.addEventListener("resize", updateDeviceBadge);
+    updateDeviceBadge();
+    updateLastUsedHint();
+    checkLineInAppBrowser();
+
+    try {
+      const bootParams = new URLSearchParams(window.location.search);
+      const directApp = (bootParams.get("app") || "").toLowerCase();
+      if (directApp === "order" || directApp === "hub" || directApp === "express") {
+        openApp(directApp);
+      }
+    } catch (e) {}
   </script>
 </body>
 </html>

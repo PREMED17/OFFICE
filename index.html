@@ -3,51 +3,376 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#1e3a8a">
+  <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="PREMED ORDER">
-  <title>ระบบออเดอร์ by PREMED</title>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PREMED OFFICE">
+  <title>PREMED OFFICE</title>
 
-  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
 
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-dark: #0f172a;
+      --bg-page: #f1f5f9;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --blue: #1a73e8;
+      --blue-dark: #1557b0;
+      --blue-soft: #eff6ff;
+      --green: #0f9d58;
+      --green-dark: #15803d;
+      --green-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --shadow-card: 0 6px 24px rgba(15, 23, 42, 0.07);
+      --shadow-float: 0 10px 28px rgba(15, 23, 42, 0.24);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #f8fafc;
+      background: var(--bg-page);
       font-family: 'Kanit', -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
-      color: #1e293b;
+      color: var(--text);
     }
 
-    #appFrame {
+    /* =========================================================================
+       1. LAUNCHER VIEW (PREMED OFFICE — Mobile One-Thumb / Tablet / Desktop)
+       ========================================================================= */
+    #officeLauncher {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(26, 115, 232, 0.14), transparent 42%),
+        radial-gradient(circle at 88% 10%, rgba(15, 157, 88, 0.14), transparent 40%),
+        linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #officeLauncher.hidden-view {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.98);
+    }
+
+    .launcher-shell {
+      width: 100%;
+      max-width: 1040px;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Hero Header */
+    .office-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0f766e 100%);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 22px 20px;
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .office-hero::after {
+      content: "";
+      position: absolute;
+      right: -30px;
+      top: -30px;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+
+    .hero-brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      z-index: 1;
+    }
+
+    .hero-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      padding: 3px;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+      flex-shrink: 0;
+      object-fit: cover;
+    }
+
+    .hero-text { min-width: 0; }
+    .hero-title {
+      font-family: 'Montserrat', 'Kanit', sans-serif;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      line-height: 1.2;
+    }
+    .hero-sub {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.86);
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+
+    .hero-badge {
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .section-hint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    /* App Cards Grid: Mobile 1-col (One-Thumb), Tablet 2-col, Desktop 3-col */
+    .apps-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .app-card {
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      position: relative;
+      transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .app-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.11);
+    }
+    .app-card:active {
+      transform: scale(0.985);
+    }
+
+    .app-card.card-order { border-left: 5px solid var(--blue); }
+    .app-card.card-order:hover { border-color: #93c5fd; border-left-color: var(--blue); }
+
+    .app-card.card-hub { border-left: 5px solid var(--green); }
+    .app-card.card-hub:hover { border-color: #86efac; border-left-color: var(--green); }
+
+    .app-card.card-express {
+      border-left: 5px solid var(--amber);
+      background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%);
+    }
+    .app-card.card-express:hover { border-color: #fcd34d; border-left-color: var(--amber); }
+
+    .card-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+    .card-order .card-icon   { background: var(--blue-soft);  color: var(--blue); }
+    .card-hub .card-icon     { background: var(--green-soft); color: var(--green); }
+    .card-express .card-icon { background: #fef3c7;           color: var(--amber); }
+
+    .card-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .card-top-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .card-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .tag-blue  { background: var(--blue-soft);  color: var(--blue-dark); }
+    .tag-green { background: var(--green-soft); color: var(--green-dark); }
+    .tag-amber { background: #fef3c7;           color: #b45309; }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--text-sub);
+      line-height: 1.45;
+    }
+
+    .card-arrow {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #f1f5f9;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .launcher-footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* =========================================================================
+       2. APP WORKSPACE (DUAL LAZY IFRAME + ONE-THUMB FLOATING SWITCHER)
+       ========================================================================= */
+    #appWorkspace {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: none;
+      background: #ffffff;
+    }
+    #appWorkspace.active { display: block; }
+
+    .app-frame {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100vh;
       height: 100dvh;
       border: none;
-      display: block;
+      display: none;
       background: #ffffff;
-      z-index: 1;
     }
+    .app-frame.active { display: block; }
 
+    /* Floating One-Thumb Dock (สลับแอป / กลับหน้าหลัก OFFICE ได้ด้วยนิ้วเดียว) */
+    #officeFloatingDock {
+      position: fixed;
+      right: 12px;
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      z-index: 30;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: var(--shadow-float);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    #officeFloatingDock.show { display: inline-flex; }
+
+    .dock-btn {
+      border: none;
+      border-radius: 999px;
+      height: 36px;
+      padding: 0 12px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .dock-btn:active { transform: scale(0.95); }
+    .dock-btn.dock-home { background: #1a73e8; }
+    .dock-btn.dock-switch { background: #0f9d58; }
+
+    /* =========================================================================
+       3. SPLASH, GPS SILENT LOADER & MODALS (LINE / GPS / EXPRESS PREVIEW)
+       ========================================================================= */
     #splash {
       position: fixed;
       inset: 0;
-      z-index: 20;
-      display: flex;
+      z-index: 35;
+      display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 14px;
       background: linear-gradient(135deg, #0f172a, #1e3a8a);
       color: #ffffff;
-      transition: opacity 0.35s ease;
+      opacity: 1;
+      transition: opacity 0.3s ease;
     }
+    #splash.show { display: flex; }
     #splash.hide { opacity: 0; pointer-events: none; }
+
     .spinner {
       width: 40px;
       height: 40px;
@@ -60,7 +385,6 @@
     .splash-sub { font-size: 13px; opacity: 0.85; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* แถบโหลดสั้นๆ ระหว่างเช็ก GPS เงียบๆ (คนเปิดไว้จะเห็นแวบเดียวแล้วเข้าฟอร์มเลย) */
     #gpsSilentLoader {
       position: fixed;
       inset: 0;
@@ -135,8 +459,8 @@
       justify-content: center;
       font-size: 28px;
     }
-    .modal-icon.warn { background: #fef3c7; color: #d97706; }
-    .modal-icon.line { background: #e8f0fe; color: #1a73e8; }
+    .modal-icon.warn  { background: #fef3c7; color: #d97706; }
+    .modal-icon.line  { background: #e8f0fe; color: #1a73e8; }
 
     .modal-title { font-size: 18px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
     .modal-desc { font-size: 14px; color: #475569; line-height: 1.55; margin-bottom: 14px; }
@@ -179,36 +503,160 @@
       justify-content: center;
       gap: 6px;
       transition: transform 0.12s ease, opacity 0.15s ease;
-      -webkit-tap-highlight-color: transparent;
     }
     .btn:active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.65; cursor: wait; }
 
-    .btn-primary {
-      background: linear-gradient(135deg, #0f9d58, #15803d);
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(15, 157, 88, 0.3);
+    .btn-primary { background: linear-gradient(135deg, #0f9d58, #15803d); color: #ffffff; box-shadow: 0 4px 12px rgba(15, 157, 88, 0.3); }
+    .btn-blue    { background: linear-gradient(135deg, #1a73e8, #1e40af); color: #ffffff; box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3); }
+    .btn-ghost   { background: #f1f5f9; color: #475569; font-size: 13.5px; font-weight: 500; padding: 11px 14px; }
+
+    /* =========================================================================
+       4. RESPONSIVE BREAKPOINTS (Mobile -> Tablet -> Desktop)
+       ========================================================================= */
+    /* Mobile One-Thumb: ดันการ์ดลงมาโซนล่างเล็กน้อยให้แตะง่ายด้วยนิ้วโป้ง */
+    @media (max-width: 639px) {
+      .office-hero { flex-direction: column; align-items: flex-start; padding: 18px 16px; }
+      .hero-title { font-size: 19px; }
+      .hero-badge { align-self: flex-start; }
+      .app-card { padding: 16px 14px; min-height: 92px; }
+      .card-icon { width: 52px; height: 52px; font-size: 25px; }
+      .card-title { font-size: 16px; }
     }
-    .btn-blue {
-      background: linear-gradient(135deg, #1a73e8, #1e40af);
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3);
+
+    /* Tablet (640px - 1023px): 2 คอลัมน์สมดุล การ์ดที่ 3 กว้างเต็มแถวล่าง */
+    @media (min-width: 640px) and (max-width: 1023px) {
+      #officeLauncher { padding: 28px 24px; }
+      .apps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .app-card { flex-direction: column; align-items: flex-start; padding: 22px 20px; min-height: 196px; }
+      .app-card.card-express { grid-column: 1 / -1; flex-direction: row; align-items: center; min-height: 110px; }
+      .card-arrow { position: absolute; right: 18px; top: 18px; }
+      .app-card.card-express .card-arrow { position: static; }
+      #officeFloatingDock { right: 18px; bottom: 20px; }
     }
-    .btn-ghost {
-      background: #f1f5f9;
-      color: #475569;
-      font-size: 13.5px;
-      font-weight: 500;
-      padding: 11px 14px;
+
+    /* Desktop (>= 1024px): 3 คอลัมน์เรียงสวย พร้อม Dock มุมขวาล่าง */
+    @media (min-width: 1024px) {
+      #officeLauncher { padding: 36px 32px; }
+      .office-hero { padding: 28px 30px; }
+      .hero-logo { width: 64px; height: 64px; }
+      .hero-title { font-size: 25px; }
+      .apps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+      .app-card {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 24px 22px;
+        min-height: 220px;
+      }
+      .card-icon { width: 62px; height: 62px; font-size: 30px; }
+      .card-arrow { position: absolute; right: 20px; top: 22px; }
+      #officeFloatingDock { right: 20px; bottom: 20px; }
     }
   </style>
 </head>
 <body>
 
+  <!-- =======================================================================
+       หน้าประตูกลาง PREMED OFFICE (เลือกแอปด้วยนิ้วเดียว)
+       ======================================================================= -->
+  <div id="officeLauncher">
+    <div class="launcher-shell">
+      <header class="office-hero">
+        <div class="hero-brand-wrap">
+          <img class="hero-logo" src="https://drive.google.com/thumbnail?id=1MAw6WL3DrMujRvMbF-EPKK_sx6dborHL&sz=w300" alt="PREMED Logo">
+          <div class="hero-text">
+            <div class="hero-title">PREMED OFFICE</div>
+            <div class="hero-sub">ศูนย์รวมระบบออเดอร์ รายงานยอดขาย และติดตามสถานะจัดส่ง</div>
+          </div>
+        </div>
+        <div class="hero-badge" id="deviceModeBadge">📱 พร้อมใช้งาน</div>
+      </header>
+
+      <div class="section-hint">
+        <span>เลือกเมนูที่ต้องการใช้งาน</span>
+        <span id="lastUsedHint" style="font-size:12px; color:#64748b;"></span>
+      </div>
+
+      <section class="apps-grid">
+        <!-- 1. DASHBOARD_ORDER_AI -->
+        <button type="button" class="app-card card-order" onclick="openApp('order')">
+          <div class="card-icon">📋</div>
+          <div class="card-body">
+            <div class="card-top-line">
+              <span class="card-title">DASHBOARD ORDER</span>
+              <span class="card-tag tag-blue">ระบบหลัก</span>
+            </div>
+            <div class="card-desc">สร้าง/แก้ไขใบสั่งซื้อ (PO), เช็กคิวจัดบิล, ติดตามสถานะ DELI และบันทึกเข้าพบลูกค้า (GPS)</div>
+          </div>
+          <div class="card-arrow">›</div>
+        </button>
+
+        <!-- 2. PREMED HUB -->
+        <button type="button" class="app-card card-hub" onclick="openApp('hub')">
+          <div class="card-icon">📊</div>
+          <div class="card-body">
+            <div class="card-top-line">
+              <span class="card-title">PREMED HUB</span>
+              <span class="card-tag tag-green">สรุปเขต &amp; ยอดเก็บ</span>
+            </div>
+            <div class="card-desc">ดูภาพรวมยอดขาย, ยอดจัดเก็บ (REMONTH), เป้า 25% เทียบเดือนก่อน และประวัติขายย้อนหลัง 3 ปี</div>
+          </div>
+          <div class="card-arrow">›</div>
+        </button>
+
+        <!-- 3. ออเดอร์ด่วน (เตรียมช่องรอไว้สำหรับโหมด ?mode=express) -->
+        <button type="button" class="app-card card-express" onclick="openExpressOrder()">
+          <div class="card-icon">⚡</div>
+          <div class="card-body">
+            <div class="card-top-line">
+              <span class="card-title">ออเดอร์ด่วน (Express)</span>
+              <span class="card-tag tag-amber">เร็วๆ นี้</span>
+            </div>
+            <div class="card-desc">คีย์ออเดอร์หน้างานแบบ Card View นิ้วเดียว ครบทั้งด่าน Overdue, รูปกล่องยา และหัวบิลป๊อปอัป</div>
+          </div>
+          <div class="card-arrow">›</div>
+        </button>
+      </section>
+
+      <footer class="launcher-footer">
+        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal</div>
+        <div>รองรับการปักหมุดหน้าจอโฮม (Chrome / Safari)</div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       พื้นที่รันเว็บแอปแบบ Dual Lazy Iframe (สลับไปมาไม่ต้องโหลดใหม่)
+       ======================================================================= -->
+  <div id="appWorkspace">
+    <iframe
+      id="frameOrder"
+      class="app-frame"
+      allow="geolocation *; camera *; microphone *; clipboard-read *; clipboard-write *; fullscreen *"
+      allowfullscreen
+      referrerpolicy="no-referrer-when-downgrade"
+    ></iframe>
+
+    <iframe
+      id="frameHub"
+      class="app-frame"
+      allow="geolocation *; camera *; microphone *; clipboard-read *; clipboard-write *; fullscreen *"
+      allowfullscreen
+      referrerpolicy="no-referrer-when-downgrade"
+    ></iframe>
+  </div>
+
+  <!-- ปุ่มลอยสลับแอป / กลับหน้าหลัก OFFICE (กดง่ายด้วยนิ้วเดียว) -->
+  <div id="officeFloatingDock">
+    <button type="button" class="dock-btn dock-home" onclick="backToOfficeLauncher()" title="กลับหน้าเลือกแอป PREMED OFFICE">🏠 OFFICE</button>
+    <button type="button" id="btnDockSwitch" class="dock-btn dock-switch" onclick="toggleOtherApp()">📊 HUB</button>
+  </div>
+
+  <!-- Splash ระหว่างโหลดแอปครั้งแรก -->
   <div id="splash">
     <div class="spinner"></div>
-    <div class="splash-title">ระบบออเดอร์ by PREMED</div>
-    <div class="splash-sub">กำลังเชื่อมต่อระบบ...</div>
+    <div id="splashTitle" class="splash-title">PREMED OFFICE</div>
+    <div id="splashSub" class="splash-sub">กำลังเชื่อมต่อระบบ...</div>
   </div>
 
   <!-- โหลดเงียบๆ ระหว่างเช็ก GPS อัตโนมัติ -->
@@ -225,7 +673,7 @@
       <div class="modal-icon line">🛡️</div>
       <div class="modal-title">กรุณาเปิดด้วยเบราว์เซอร์หลัก</div>
       <div class="modal-desc">
-        การเปิดผ่านแอป LINE อาจทำให้จับพิกัด GPS หรือดาวน์โหลดไฟล์ไม่สมบูรณ์ครับ
+        การเปิดผ่านแอป LINE อาจทำให้จำรหัสล็อกอินไม่ได้ จับพิกัด GPS หรือดาวน์โหลดไฟล์ไม่สมบูรณ์ครับ
       </div>
       <div class="btn-stack">
         <a id="btnOpenExternal" class="btn btn-blue" href="#" target="_top">🚀 เปิดใน Safari / Chrome</a>
@@ -237,7 +685,7 @@
     </div>
   </div>
 
-  <!-- หน้าต่างเตือน GPS (จะเด้งเฉพาะตอนที่ปิด/บล็อก/จับ GPS ไม่ได้เท่านั้น) -->
+  <!-- หน้าต่างเตือน GPS (เด้งเฉพาะตอนที่ปิด/บล็อก/จับ GPS ไม่ได้เท่านั้น) -->
   <div id="gpsModal" class="overlay-modal">
     <div class="modal-card">
       <div id="gpsIcon" class="modal-icon warn">⚠️</div>
@@ -258,52 +706,173 @@
     </div>
   </div>
 
-  <iframe
-    id="appFrame"
-    allow="geolocation *; camera *; microphone *; clipboard-read *; clipboard-write *; fullscreen *"
-    allowfullscreen
-    referrerpolicy="no-referrer-when-downgrade"
-  ></iframe>
+  <!-- หน้าต่างแจ้งเตือนสำหรับปุ่ม ออเดอร์ด่วน (ระหว่างรอเปิดใช้งานโหมด ?mode=express) -->
+  <div id="expressModal" class="overlay-modal" onclick="if(event.target===this) closeExpressModal()">
+    <div class="modal-card">
+      <div class="modal-icon warn">⚡</div>
+      <div class="modal-title">ออเดอร์ด่วน (Card View นิ้วเดียว)</div>
+      <div class="modal-desc">
+        โหมดนี้กำลังเตรียมเปิดใช้งานครับ ระหว่างนี้สามารถกดเข้าสร้างออเดอร์ผ่าน <b>DASHBOARD ORDER</b> ได้ทันที
+      </div>
+      <div class="btn-stack">
+        <button type="button" class="btn btn-blue" onclick="closeExpressModal(); openApp('order');">📋 เปิด DASHBOARD ORDER เลย</button>
+        <button type="button" class="btn btn-ghost" onclick="closeExpressModal()">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
 
   <script>
-    // ⚠️ ตรวจสอบให้ตรงกับลิงก์ Web App (/exec) ล่าสุดใน Apps Script
-    const GAS_BASE_URL = "https://script.google.com/macros/s/AKfycbx8_qPK_Oy6dcfSaGWMsU-E-fTkb_nzhBxvo_WitzGnHe-Tpz94JwXsUTUIeBvW6i-R/exec";
+    // =========================================================================
+    // 1. CONFIG: ลิงก์ Web App (/exec) ล่าสุดทั้ง 2 โปรเจกต์
+    // =========================================================================
+    const APP_URLS = {
+      order:   "https://script.google.com/macros/s/AKfycbyazJosNqkPYzbbzVZ3ywm-aD_h-clNPuu-lZbUV4H83u2WqRVVm2-2qyOT8ef_cfTf/exec",
+      hub:     "https://script.google.com/macros/s/AKfycbxD6t7lpg-1QmlyP3bEc5u8zIUx7mAwsZK0WngrAF_RJD-nk4ni78-EL5BVMr4ba-YA_A/exec",
+      express: "" // ไว้เติมเป็น APP_URLS.order + "?mode=express" เมื่อทำหน้า Express เสร็จ
+    };
 
-    const iframe = document.getElementById("appFrame");
-    const splash = document.getElementById("splash");
-    const gpsLoader = document.getElementById("gpsSilentLoader");
-    const gpsModal = document.getElementById("gpsModal");
-    const lineModal = document.getElementById("lineModal");
+    const APP_META = {
+      order: { title: "DASHBOARD ORDER", switchLabel: "📊 HUB",   other: "hub"   },
+      hub:   { title: "PREMED HUB",      switchLabel: "📋 ORDER", other: "order" }
+    };
+
+    const LS_LAST_APP = "premed_office_last_app_v1";
+
+    const launcher     = document.getElementById("officeLauncher");
+    const workspace    = document.getElementById("appWorkspace");
+    const frameOrder   = document.getElementById("frameOrder");
+    const frameHub     = document.getElementById("frameHub");
+    const floatingDock = document.getElementById("officeFloatingDock");
+    const btnDockSwitch = document.getElementById("btnDockSwitch");
+    const splash       = document.getElementById("splash");
+    const splashTitle  = document.getElementById("splashTitle");
+    const splashSub    = document.getElementById("splashSub");
+    const gpsLoader    = document.getElementById("gpsSilentLoader");
+    const gpsModal     = document.getElementById("gpsModal");
+    const lineModal    = document.getElementById("lineModal");
+    const expressModal = document.getElementById("expressModal");
 
     const ua = navigator.userAgent || navigator.vendor || window.opera || "";
     const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     const isAndroid = /Android/i.test(ua);
     const isLineBrowser = /Line\//i.test(ua) || /\bLINE\b/i.test(ua);
 
+    const loadedFrames = { order: false, hub: false };
+    let currentApp = "";
+    let splashFallbackTimer = null;
     let activeModalSource = null;
     let activeModalReqId = null;
     let lastGpsFailCode = "GPS_OFF";
 
-    function hideSplash() {
-      splash.classList.add("hide");
-      setTimeout(() => { splash.style.display = "none"; }, 400);
-    }
-
+    // =========================================================================
+    // 2. LAUNCHER & APP SWITCHING (Dual Lazy Iframe)
+    // =========================================================================
     function buildForwardQuery() {
       try {
         const params = new URLSearchParams(window.location.search);
         params.delete("openExternalBrowser");
+        params.delete("app");
         const qs = params.toString();
         return qs ? ("?" + qs) : "";
       } catch (e) {
-        return window.location.search || "";
+        return "";
       }
     }
 
-    iframe.onload = hideSplash;
-    iframe.src = GAS_BASE_URL + buildForwardQuery();
-    setTimeout(hideSplash, 8500);
+    function showSplash(title, sub) {
+      splashTitle.textContent = title || "PREMED OFFICE";
+      splashSub.textContent = sub || "กำลังเชื่อมต่อระบบ...";
+      splash.classList.remove("hide");
+      splash.classList.add("show");
+      clearTimeout(splashFallbackTimer);
+      splashFallbackTimer = setTimeout(hideSplash, 8500);
+    }
 
+    function hideSplash() {
+      clearTimeout(splashFallbackTimer);
+      splash.classList.add("hide");
+      setTimeout(function() {
+        splash.classList.remove("show");
+      }, 320);
+    }
+
+    function openApp(appKey) {
+      if (appKey !== "order" && appKey !== "hub") return;
+      const targetFrame = (appKey === "order") ? frameOrder : frameHub;
+      const otherFrame  = (appKey === "order") ? frameHub   : frameOrder;
+      const meta = APP_META[appKey];
+
+      currentApp = appKey;
+      try { localStorage.setItem(LS_LAST_APP, appKey); } catch (e) {}
+
+      launcher.classList.add("hidden-view");
+      workspace.classList.add("active");
+      otherFrame.classList.remove("active");
+      targetFrame.classList.add("active");
+
+      btnDockSwitch.textContent = meta.switchLabel;
+      floatingDock.classList.add("show");
+      document.title = meta.title + " • PREMED OFFICE";
+
+      if (!loadedFrames[appKey]) {
+        showSplash(meta.title, "กำลังเชื่อมต่อระบบ...");
+        targetFrame.onload = function() {
+          loadedFrames[appKey] = true;
+          hideSplash();
+        };
+        targetFrame.src = APP_URLS[appKey] + buildForwardQuery();
+      }
+    }
+
+    function backToOfficeLauncher() {
+      floatingDock.classList.remove("show");
+      launcher.classList.remove("hidden-view");
+      document.title = "PREMED OFFICE";
+      updateLastUsedHint();
+    }
+
+    function toggleOtherApp() {
+      if (!currentApp || !APP_META[currentApp]) {
+        openApp("order");
+        return;
+      }
+      openApp(APP_META[currentApp].other);
+    }
+
+    function openExpressOrder() {
+      if (APP_URLS.express) {
+        window.location.href = APP_URLS.express;
+        return;
+      }
+      expressModal.classList.add("show");
+    }
+
+    function closeExpressModal() {
+      expressModal.classList.remove("show");
+    }
+
+    function updateDeviceBadge() {
+      const badge = document.getElementById("deviceModeBadge");
+      if (!badge) return;
+      const w = window.innerWidth || 375;
+      if (w >= 1024) badge.textContent = "💻 Desktop Mode";
+      else if (w >= 640) badge.textContent = "📱 Tablet Mode";
+      else badge.textContent = "📱 Mobile One-Thumb";
+    }
+
+    function updateLastUsedHint() {
+      const el = document.getElementById("lastUsedHint");
+      if (!el) return;
+      try {
+        const last = localStorage.getItem(LS_LAST_APP);
+        if (last === "order") el.textContent = "ล่าสุด: DASHBOARD ORDER";
+        else if (last === "hub") el.textContent = "ล่าสุด: PREMED HUB";
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. ด่านดีดออกจาก LINE Browser (ทำงานตั้งแต่หน้า PREMED OFFICE)
+    // =========================================================================
     function checkLineInAppBrowser() {
       if (!isLineBrowser) return false;
       const currentUrl = window.location.href.split("#")[0];
@@ -326,6 +895,9 @@
       lineModal.classList.remove("show");
     }
 
+    // =========================================================================
+    // 4. SMART SILENT GPS BRIDGE (รองรับระบบบันทึกเข้าพบใน DASHBOARD_ORDER_AI)
+    // =========================================================================
     function setGpsUiBusy(busy, msg) {
       document.getElementById("btnAllowGps").disabled = busy;
       const statusEl = document.getElementById("gpsStatus");
@@ -405,7 +977,6 @@
       setGpsUiBusy(false, "");
     }
 
-    // โหมด SMART: แอบจับพิกัดทันที -> ถ้าผ่านเข้าฟอร์มเลย / ถ้าไม่ผ่านค่อยเด้งถาม
     function runSmartSilentGpsFirst() {
       lastGpsFailCode = "GPS_OFF";
       if (!navigator.geolocation) {
@@ -435,7 +1006,6 @@
       );
     }
 
-    // เรียกตอนผู้แทนกดปุ่มลองจับ GPS อีกครั้งในหน้าต่างเตือน (User Gesture จริง)
     function requestTopLevelGps() {
       if (!navigator.geolocation) {
         skipGpsModal();
@@ -475,11 +1045,24 @@
         } catch (e) {}
       }
 
-      // เริ่มจับพิกัดเงียบๆ ก่อนเลย: คนเปิดผ่านฉลุย คนปิดค่อยเด้งถาม
       runSmartSilentGpsFirst();
     });
 
+    // =========================================================================
+    // 5. BOOT: ตรวจ LINE + รองรับลิงก์ตรง ?app=order หรือ ?app=hub
+    // =========================================================================
+    window.addEventListener("resize", updateDeviceBadge);
+    updateDeviceBadge();
+    updateLastUsedHint();
     checkLineInAppBrowser();
+
+    try {
+      const bootParams = new URLSearchParams(window.location.search);
+      const directApp = (bootParams.get("app") || "").toLowerCase();
+      if (directApp === "order" || directApp === "hub") {
+        openApp(directApp);
+      }
+    } catch (e) {}
   </script>
 </body>
 </html>

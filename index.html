@@ -645,7 +645,7 @@
       </section>
 
       <footer class="launcher-footer">
-        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal</div>
+        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.2)</div>
         <div>รองรับการปักหมุดหน้าจอโฮม (Chrome / Safari)</div>
       </footer>
     </div>
@@ -842,6 +842,15 @@
 
     function openApp(appKey) {
       if (!APP_META[appKey]) return;
+
+      // ⚡ โหมดออเดอร์ด่วน: เปิดเต็มจอตรงโดยไม่ครอบ iframe เพื่อตัดบั๊กฟิล์มใสค้างหลังคีย์บอร์ดพับบน Android Brave/Chrome
+      if (appKey === "express" && APP_URLS.express) {
+        try { localStorage.setItem(LS_LAST_APP, "express"); } catch (e) {}
+        showSplash("⚡ ออเดอร์ด่วน", "กำลังเปิดหน้าออเดอร์ด่วนเต็มจอ...");
+        window.location.href = getFinalAppUrl("express");
+        return;
+      }
+
       const frameMap = { order: frameOrder, hub: frameHub, express: frameExpress };
       const targetFrame = frameMap[appKey];
       const meta = APP_META[appKey];
@@ -932,6 +941,7 @@
         const last = localStorage.getItem(LS_LAST_APP);
         if (last === "order") el.textContent = "ล่าสุด: DASHBOARD ORDER";
         else if (last === "hub") el.textContent = "ล่าสุด: PREMED HUB";
+        else if (last === "express") el.textContent = "ล่าสุด: ⚡ ออเดอร์ด่วน";
       } catch (e) {}
     }
 

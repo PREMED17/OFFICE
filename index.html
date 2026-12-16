@@ -356,22 +356,31 @@
       border: none;
       border-radius: 999px;
       height: 36px;
-      padding: 0 12px;
+      min-width: 40px;
+      padding: 0 10px;
       font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 700;
       color: #ffffff;
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
+      gap: 3px;
       white-space: nowrap;
-      transition: background 0.15s ease, transform 0.1s ease;
+      transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
     }
     .dock-btn:active { transform: scale(0.95); }
-    .dock-btn.dock-home { background: #1a73e8; }
-    .dock-btn.dock-switch { background: #0f9d58; }
+    .dock-btn.dock-office  { background: rgba(26, 115, 232, 0.85); }
+    .dock-btn.dock-order   { background: rgba(37, 99, 235, 0.85); }
+    .dock-btn.dock-hub     { background: rgba(15, 157, 88, 0.85); font-size: 12px; }
+    .dock-btn.dock-express { background: rgba(217, 119, 6, 0.85); }
+    .dock-btn.is-current   {
+      background: #fbbc04;
+      color: #0f172a;
+      box-shadow: 0 0 0 2px #ffffff;
+    }
 
     /* =========================================================================
        3. SPLASH, GPS SILENT LOADER & MODALS (LINE / GPS / EXPRESS PREVIEW)
@@ -645,7 +654,7 @@
       </section>
 
       <footer class="launcher-footer">
-        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.3)</div>
+        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.4)</div>
         <div>รองรับการปักหมุดหน้าจอโฮม (Chrome / Safari)</div>
       </footer>
     </div>
@@ -680,12 +689,13 @@
     ></iframe>
   </div>
 
-  <!-- ปุ่มลอยสลับแอป / กลับหน้าหลัก OFFICE (กดง่ายด้วยนิ้วเดียว) -->
+  <!-- ปุ่มลอย 4 ปุ่มคงที่ ลากย้ายได้ สลับได้ทุกหน้า -->
   <div id="officeFloatingDock">
     <span class="dock-grip" id="dockGrip" title="แตะค้างเพื่อลากย้ายตำแหน่ง">⠿</span>
-    <button type="button" class="dock-btn dock-home" onclick="backToOfficeLauncher()" title="กลับหน้าเลือกแอป PREMED OFFICE">🏠 OFFICE</button>
-    <button type="button" id="btnDockSwitch" class="dock-btn dock-switch" onclick="toggleOtherApp()">📊 HUB</button>
-    <button type="button" id="btnDockDirect" class="dock-btn" onclick="openCurrentAppDirect()" title="เปิดหน้านี้แบบเต็มจอตรง (ไม่ผ่านกรอบ)">↗</button>
+    <button type="button" id="btnDockOffice" class="dock-btn dock-office" onclick="backToOfficeLauncher()" title="หน้าออฟฟิศ">🏢</button>
+    <button type="button" id="btnDockOrder" class="dock-btn dock-order" onclick="openApp('order')" title="แดชบอร์ด">📋</button>
+    <button type="button" id="btnDockHub" class="dock-btn dock-hub" onclick="openApp('hub')" title="ฮับ">ฮับ</button>
+    <button type="button" id="btnDockExpress" class="dock-btn dock-express" onclick="openApp('express')" title="ออเดอร์ด่วน">⚡</button>
   </div>
 
   <!-- Splash ระหว่างโหลดแอปครั้งแรก -->
@@ -781,7 +791,6 @@
     const frameHub     = document.getElementById("frameHub");
     const frameExpress = document.getElementById("frameExpress");
     const floatingDock = document.getElementById("officeFloatingDock");
-    const btnDockSwitch = document.getElementById("btnDockSwitch");
     const splash       = document.getElementById("splash");
     const splashTitle  = document.getElementById("splashTitle");
     const splashSub    = document.getElementById("splashSub");
@@ -840,6 +849,19 @@
       return fwd ? (base + (base.indexOf("?") !== -1 ? "&" + fwd.substring(1) : fwd)) : base;
     }
 
+    function syncDockActiveState_(activeKey) {
+      const ids = {
+        office:  "btnDockOffice",
+        order:   "btnDockOrder",
+        hub:     "btnDockHub",
+        express: "btnDockExpress"
+      };
+      Object.keys(ids).forEach(function(k) {
+        const el = document.getElementById(ids[k]);
+        if (el) el.classList.toggle("is-current", k === activeKey);
+      });
+    }
+
     function openApp(appKey) {
       if (!APP_META[appKey]) return;
 
@@ -862,7 +884,7 @@
         fr.style.display = isTarget ? "block" : "none";
       });
 
-      btnDockSwitch.textContent = meta.switchLabel;
+      syncDockActiveState_(appKey);
       floatingDock.classList.add("show");
       document.title = meta.title + " • PREMED OFFICE";
 
@@ -883,11 +905,12 @@
 
     function backToOfficeLauncher() {
       hideSplash();
-      floatingDock.classList.remove("show");
       workspace.classList.remove("active");
       workspace.style.display = "none";
       launcher.classList.remove("hidden-view");
       launcher.style.display = "flex";
+      syncDockActiveState_("office");
+      floatingDock.classList.add("show");
       document.title = "PREMED OFFICE";
       updateLastUsedHint();
     }
@@ -1256,6 +1279,8 @@
     window.addEventListener("resize", updateDeviceBadge);
     updateDeviceBadge();
     updateLastUsedHint();
+    syncDockActiveState_("office");
+    floatingDock.classList.add("show");
     checkLineInAppBrowser();
 
     try {

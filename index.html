@@ -29,10 +29,13 @@
       --green-soft: #ecfdf5;
       --amber: #d97706;
       --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-dark: #5b21b6;
+      --purple-soft: #f5f3ff;
       --radius-lg: 20px;
       --radius-md: 14px;
       --shadow-card: 0 6px 24px rgba(15, 23, 42, 0.07);
-      --shadow-float: 0 10px 28px rgba(15, 23, 42, 0.24);
+      --shadow-float: 0 8px 22px rgba(15, 23, 42, 0.24);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -75,7 +78,7 @@
 
     .launcher-shell {
       width: 100%;
-      max-width: 1040px;
+      max-width: 1120px;
       margin: auto;
       display: flex;
       flex-direction: column;
@@ -167,7 +170,7 @@
       color: var(--text-sub);
     }
 
-    /* App Cards Grid: Mobile 1-col (One-Thumb), Tablet 2-col, Desktop 3-col */
+    /* App Cards Grid: Mobile 1-col (One-Thumb), Tablet 2x2, Desktop 4-col */
     .apps-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -211,6 +214,12 @@
     }
     .app-card.card-express:hover { border-color: #fcd34d; border-left-color: var(--amber); }
 
+    .app-card.card-catalog {
+      border-left: 5px solid var(--purple);
+      background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%);
+    }
+    .app-card.card-catalog:hover { border-color: #c4b5fd; border-left-color: var(--purple); }
+
     .card-icon {
       width: 58px;
       height: 58px;
@@ -221,9 +230,10 @@
       font-size: 28px;
       flex-shrink: 0;
     }
-    .card-order .card-icon   { background: var(--blue-soft);  color: var(--blue); }
-    .card-hub .card-icon     { background: var(--green-soft); color: var(--green); }
-    .card-express .card-icon { background: #fef3c7;           color: var(--amber); }
+    .card-order .card-icon   { background: var(--blue-soft);   color: var(--blue); }
+    .card-hub .card-icon     { background: var(--green-soft);  color: var(--green); }
+    .card-express .card-icon { background: #fef3c7;            color: var(--amber); }
+    .card-catalog .card-icon { background: var(--purple-soft); color: var(--purple); }
 
     .card-body {
       flex: 1;
@@ -255,9 +265,10 @@
       font-size: 11px;
       font-weight: 600;
     }
-    .tag-blue  { background: var(--blue-soft);  color: var(--blue-dark); }
-    .tag-green { background: var(--green-soft); color: var(--green-dark); }
-    .tag-amber { background: #fef3c7;           color: #b45309; }
+    .tag-blue   { background: var(--blue-soft);   color: var(--blue-dark); }
+    .tag-green  { background: var(--green-soft);  color: var(--green-dark); }
+    .tag-amber  { background: #fef3c7;            color: #b45309; }
+    .tag-purple { background: var(--purple-soft); color: var(--purple-dark); }
 
     .card-desc {
       font-size: 13px;
@@ -290,7 +301,7 @@
     }
 
     /* =========================================================================
-       2. APP WORKSPACE (DUAL LAZY IFRAME + ONE-THUMB FLOATING SWITCHER)
+       2. APP WORKSPACE (LAZY MULTI-IFRAME + COMPACT ONE-THUMB FLOATING DOCK)
        ========================================================================= */
     #appWorkspace {
       position: fixed;
@@ -321,18 +332,18 @@
       pointer-events: auto;
     }
 
-    /* Floating One-Thumb Dock (สลับแอป / กลับหน้าหลัก OFFICE ได้ด้วยนิ้วเดียว) */
+    /* Floating One-Thumb Dock (ปรับขนาดให้กะทัดรัด ลากย้ายได้ สลับได้ทุกหน้า) */
     #officeFloatingDock {
       position: fixed;
-      right: 12px;
-      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      right: 10px;
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
       z-index: 30;
       display: none;
       align-items: center;
-      gap: 6px;
-      padding: 5px;
+      gap: 4px;
+      padding: 4px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.86);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       box-shadow: var(--shadow-float);
@@ -340,10 +351,11 @@
     }
     #officeFloatingDock.show { display: inline-flex; }
     #officeFloatingDock.is-dragging { opacity: 0.92; transform: scale(1.03); }
+
     .dock-grip {
-      color: rgba(255, 255, 255, 0.65);
-      font-size: 15px;
-      padding: 0 4px 0 6px;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 12px;
+      padding: 0 2px 0 4px;
       cursor: grab;
       user-select: none;
       touch-action: none;
@@ -355,11 +367,11 @@
     .dock-btn {
       border: none;
       border-radius: 999px;
-      height: 36px;
-      min-width: 40px;
-      padding: 0 10px;
+      height: 29px;
+      min-width: 31px;
+      padding: 0 7px;
       font-family: inherit;
-      font-size: 14px;
+      font-size: 12px;
       font-weight: 700;
       color: #ffffff;
       background: rgba(255, 255, 255, 0.14);
@@ -367,19 +379,19 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 3px;
+      gap: 2px;
       white-space: nowrap;
       transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
     }
-    .dock-btn:active { transform: scale(0.95); }
-    .dock-btn.dock-office  { background: rgba(26, 115, 232, 0.85); }
+    .dock-btn:active { transform: scale(0.94); }
     .dock-btn.dock-order   { background: rgba(37, 99, 235, 0.85); }
-    .dock-btn.dock-hub     { background: rgba(15, 157, 88, 0.85); font-size: 12px; }
+    .dock-btn.dock-hub     { background: rgba(15, 157, 88, 0.85); font-size: 10px; padding: 0 6px; }
     .dock-btn.dock-express { background: rgba(217, 119, 6, 0.85); }
+    .dock-btn.dock-catalog { background: rgba(124, 58, 237, 0.88); }
     .dock-btn.is-current   {
       background: #fbbc04;
       color: #0f172a;
-      box-shadow: 0 0 0 2px #ffffff;
+      box-shadow: 0 0 0 1.5px #ffffff;
     }
 
     /* =========================================================================
@@ -549,43 +561,40 @@
     /* =========================================================================
        4. RESPONSIVE BREAKPOINTS (Mobile -> Tablet -> Desktop)
        ========================================================================= */
-    /* Mobile One-Thumb: ดันการ์ดลงมาโซนล่างเล็กน้อยให้แตะง่ายด้วยนิ้วโป้ง */
     @media (max-width: 639px) {
       .office-hero { flex-direction: column; align-items: flex-start; padding: 18px 16px; }
       .hero-title { font-size: 19px; }
       .hero-badge { align-self: flex-start; }
-      .app-card { padding: 16px 14px; min-height: 92px; }
-      .card-icon { width: 52px; height: 52px; font-size: 25px; }
+      .app-card { padding: 16px 14px; min-height: 88px; }
+      .card-icon { width: 50px; height: 50px; font-size: 24px; }
       .card-title { font-size: 16px; }
     }
 
-    /* Tablet (640px - 1023px): 2 คอลัมน์สมดุล การ์ดที่ 3 กว้างเต็มแถวล่าง */
+    /* Tablet (640px - 1023px): 2x2 คอลัมน์สมดุล 4 การ์ดพอดี */
     @media (min-width: 640px) and (max-width: 1023px) {
       #officeLauncher { padding: 28px 24px; }
       .apps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
       .app-card { flex-direction: column; align-items: flex-start; padding: 22px 20px; min-height: 196px; }
-      .app-card.card-express { grid-column: 1 / -1; flex-direction: row; align-items: center; min-height: 110px; }
       .card-arrow { position: absolute; right: 18px; top: 18px; }
-      .app-card.card-express .card-arrow { position: static; }
-      #officeFloatingDock { right: 18px; bottom: 20px; }
+      #officeFloatingDock { right: 16px; bottom: 18px; }
     }
 
-    /* Desktop (>= 1024px): 3 คอลัมน์เรียงสวย พร้อม Dock มุมขวาล่าง */
+    /* Desktop (>= 1024px): 4 คอลัมน์เรียงสวยครบทุกเมนู */
     @media (min-width: 1024px) {
       #officeLauncher { padding: 36px 32px; }
       .office-hero { padding: 28px 30px; }
       .hero-logo { width: 64px; height: 64px; }
       .hero-title { font-size: 25px; }
-      .apps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+      .apps-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
       .app-card {
         flex-direction: column;
         align-items: flex-start;
-        padding: 24px 22px;
-        min-height: 220px;
+        padding: 22px 18px;
+        min-height: 224px;
       }
-      .card-icon { width: 62px; height: 62px; font-size: 30px; }
-      .card-arrow { position: absolute; right: 20px; top: 22px; }
-      #officeFloatingDock { right: 20px; bottom: 20px; }
+      .card-icon { width: 58px; height: 58px; font-size: 28px; }
+      .card-arrow { position: absolute; right: 18px; top: 20px; }
+      #officeFloatingDock { right: 18px; bottom: 18px; }
     }
   </style>
 </head>
@@ -601,7 +610,7 @@
           <img class="hero-logo" src="https://drive.google.com/thumbnail?id=1MAw6WL3DrMujRvMbF-EPKK_sx6dborHL&sz=w300" alt="PREMED Logo">
           <div class="hero-text">
             <div class="hero-title">PREMED OFFICE</div>
-            <div class="hero-sub">ศูนย์รวมระบบออเดอร์ รายงานยอดขาย และติดตามสถานะจัดส่ง</div>
+            <div class="hero-sub">ศูนย์รวมระบบออเดอร์ รายงานยอดขาย แคตตาล็อกยา และติดตามสถานะจัดส่ง</div>
           </div>
         </div>
         <div class="hero-badge" id="deviceModeBadge">📱 พร้อมใช้งาน</div>
@@ -639,7 +648,7 @@
           <div class="card-arrow">›</div>
         </button>
 
-        <!-- 3. ออเดอร์ด่วน (เตรียมช่องรอไว้สำหรับโหมด ?mode=express) -->
+        <!-- 3. ออเดอร์ด่วน -->
         <button type="button" class="app-card card-express" onclick="openApp('express')">
           <div class="card-icon">⚡</div>
           <div class="card-body">
@@ -651,17 +660,30 @@
           </div>
           <div class="card-arrow">›</div>
         </button>
+
+        <!-- 4. CATALOG ยาและเวชภัณฑ์ -->
+        <button type="button" class="app-card card-catalog" onclick="openApp('catalog')">
+          <div class="card-icon">📖</div>
+          <div class="card-body">
+            <div class="card-top-line">
+              <span class="card-title">CATALOG ยา</span>
+              <span class="card-tag tag-purple">สินค้า &amp; เวชภัณฑ์</span>
+            </div>
+            <div class="card-desc">ค้นหารายการยา, อาหารเสริม และเวชภัณฑ์ พร้อมรูปภาพ, ราคา, โปรโมชัน, GPU/TPU และเลข 24 หลัก</div>
+          </div>
+          <div class="card-arrow">›</div>
+        </button>
       </section>
 
       <footer class="launcher-footer">
-        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.5 MAX)</div>
+        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.6 MAX)</div>
         <div>รองรับการปักหมุดหน้าจอโฮม (Chrome / Safari)</div>
       </footer>
     </div>
   </div>
 
   <!-- =======================================================================
-       พื้นที่รันเว็บแอปแบบ Dual Lazy Iframe (สลับไปมาไม่ต้องโหลดใหม่)
+       พื้นที่รันเว็บแอปแบบ Lazy Multi-Iframe (สลับไปมาไม่ต้องโหลดใหม่)
        ======================================================================= -->
   <div id="appWorkspace">
     <iframe
@@ -687,15 +709,23 @@
       allowfullscreen
       referrerpolicy="no-referrer-when-downgrade"
     ></iframe>
+
+    <iframe
+      id="frameCatalog"
+      class="app-frame"
+      allow="clipboard-read *; clipboard-write *; fullscreen *"
+      allowfullscreen
+      referrerpolicy="no-referrer-when-downgrade"
+    ></iframe>
   </div>
 
-  <!-- ปุ่มลอย 4 ปุ่มคงที่ ลากย้ายได้ สลับได้ทุกหน้า -->
+  <!-- ปุ่มลอย 4 ปุ่มขนาดกะทัดรัด ลากย้ายได้ สลับได้ทุกหน้า -->
   <div id="officeFloatingDock">
     <span class="dock-grip" id="dockGrip" title="แตะค้างเพื่อลากย้ายตำแหน่ง">⠿</span>
-    <button type="button" id="btnDockOffice" class="dock-btn dock-office" onclick="backToOfficeLauncher()" title="หน้าออฟฟิศ">🏢</button>
     <button type="button" id="btnDockOrder" class="dock-btn dock-order" onclick="openApp('order')" title="แดชบอร์ด">📋</button>
     <button type="button" id="btnDockHub" class="dock-btn dock-hub" onclick="openApp('hub')" title="HUB">HUB</button>
     <button type="button" id="btnDockExpress" class="dock-btn dock-express" onclick="openApp('express')" title="ออเดอร์ด่วน">⚡</button>
+    <button type="button" id="btnDockCatalog" class="dock-btn dock-catalog" onclick="openApp('catalog')" title="แคตตาล็อกยา">📖</button>
   </div>
 
   <!-- Splash ระหว่างโหลดแอปครั้งแรก -->
@@ -752,7 +782,7 @@
     </div>
   </div>
 
-  <!-- หน้าต่างแจ้งเตือนสำหรับปุ่ม ออเดอร์ด่วน (ระหว่างรอเปิดใช้งานโหมด ?mode=express) -->
+  <!-- หน้าต่างแจ้งเตือนสำหรับปุ่ม ออเดอร์ด่วน -->
   <div id="expressModal" class="overlay-modal" onclick="if(event.target===this) closeExpressModal()">
     <div class="modal-card">
       <div class="modal-icon warn">⚡</div>
@@ -769,18 +799,20 @@
 
   <script>
     // =========================================================================
-    // 1. CONFIG: ลิงก์ Web App (/exec) ล่าสุดทั้ง 2 โปรเจกต์
+    // 1. CONFIG: ลิงก์ Web App (/exec) ล่าสุดทั้ง 4 เมนู
     // =========================================================================
     const APP_URLS = {
       order:   "https://script.google.com/macros/s/AKfycbyazJosNqkPYzbbzVZ3ywm-aD_h-clNPuu-lZbUV4H83u2WqRVVm2-2qyOT8ef_cfTf/exec",
       hub:     "https://script.google.com/macros/s/AKfycbxD6t7lpg-1QmlyP3bEc5u8zIUx7mAwsZK0WngrAF_RJD-nk4ni78-EL5BVMr4ba-YA_A/exec",
-      express: "https://script.google.com/macros/s/AKfycbyazJosNqkPYzbbzVZ3ywm-aD_h-clNPuu-lZbUV4H83u2WqRVVm2-2qyOT8ef_cfTf/exec?mode=express"
+      express: "https://script.google.com/macros/s/AKfycbyazJosNqkPYzbbzVZ3ywm-aD_h-clNPuu-lZbUV4H83u2WqRVVm2-2qyOT8ef_cfTf/exec?mode=express",
+      catalog: "https://script.google.com/macros/s/AKfycbybQkbV6PkTbyD7ZdF-zphEIbX_URyJMs7t-pcdiYS_4lPnzUswFYlEZgEDu1Y_ACbW/exec"
     };
 
     const APP_META = {
-      order:   { title: "DASHBOARD ORDER",  switchLabel: "📊 HUB",   other: "hub"   },
-      hub:     { title: "PREMED HUB",       switchLabel: "📋 ORDER", other: "order" },
-      express: { title: "⚡ ออเดอร์ด่วน",    switchLabel: "📋 ORDER", other: "order" }
+      order:   { title: "DASHBOARD ORDER", switchLabel: "📊 HUB",   other: "hub"   },
+      hub:     { title: "PREMED HUB",      switchLabel: "📋 ORDER", other: "order" },
+      express: { title: "⚡ ออเดอร์ด่วน",   switchLabel: "📋 ORDER", other: "order" },
+      catalog: { title: "📖 CATALOG ยา",   switchLabel: "📋 ORDER", other: "order" }
     };
 
     const LS_LAST_APP = "premed_office_last_app_v1";
@@ -790,6 +822,7 @@
     const frameOrder   = document.getElementById("frameOrder");
     const frameHub     = document.getElementById("frameHub");
     const frameExpress = document.getElementById("frameExpress");
+    const frameCatalog = document.getElementById("frameCatalog");
     const floatingDock = document.getElementById("officeFloatingDock");
     const splash       = document.getElementById("splash");
     const splashTitle  = document.getElementById("splashTitle");
@@ -804,7 +837,7 @@
     const isAndroid = /Android/i.test(ua);
     const isLineBrowser = /Line\//i.test(ua) || /\bLINE\b/i.test(ua);
 
-    const loadedFrames = { order: false, hub: false, express: false };
+    const loadedFrames = { order: false, hub: false, express: false, catalog: false };
     let currentApp = "";
     let splashFallbackTimer = null;
     let activeModalSource = null;
@@ -812,7 +845,7 @@
     let lastGpsFailCode = "GPS_OFF";
 
     // =========================================================================
-    // 2. LAUNCHER & APP SWITCHING (Dual Lazy Iframe)
+    // 2. LAUNCHER & APP SWITCHING (Lazy Multi-Iframe)
     // =========================================================================
     function buildForwardQuery() {
       try {
@@ -851,10 +884,10 @@
 
     function syncDockActiveState_(activeKey) {
       const ids = {
-        office:  "btnDockOffice",
         order:   "btnDockOrder",
         hub:     "btnDockHub",
-        express: "btnDockExpress"
+        express: "btnDockExpress",
+        catalog: "btnDockCatalog"
       };
       Object.keys(ids).forEach(function(k) {
         const el = document.getElementById(ids[k]);
@@ -865,19 +898,23 @@
     function openApp(appKey) {
       if (!APP_META[appKey]) return;
 
-      const frameMap = { order: frameOrder, hub: frameHub, express: frameExpress };
+      const frameMap = {
+        order:   frameOrder,
+        hub:     frameHub,
+        express: frameExpress,
+        catalog: frameCatalog
+      };
       const targetFrame = frameMap[appKey];
       const meta = APP_META[appKey];
 
       currentApp = appKey;
       try { localStorage.setItem(LS_LAST_APP, appKey); } catch (e) {}
 
-      // ปิดหน้า Launcher ออกจาก DOM layout ทันที (display:none) เพื่อไม่ให้ค้างเป็นฟิล์มใสทับ iframe
       launcher.classList.add("hidden-view");
       launcher.style.display = "none";
       workspace.classList.add("active");
       workspace.style.display = "block";
-      [frameOrder, frameHub, frameExpress].forEach(function(fr) {
+      [frameOrder, frameHub, frameExpress, frameCatalog].forEach(function(fr) {
         if (!fr) return;
         const isTarget = (fr === targetFrame);
         fr.classList.toggle("active", isTarget);
@@ -959,6 +996,7 @@
         if (last === "order") el.textContent = "ล่าสุด: DASHBOARD ORDER";
         else if (last === "hub") el.textContent = "ล่าสุด: PREMED HUB";
         else if (last === "express") el.textContent = "ล่าสุด: ⚡ ออเดอร์ด่วน";
+        else if (last === "catalog") el.textContent = "ล่าสุด: 📖 CATALOG ยา";
       } catch (e) {}
     }
 
@@ -1152,10 +1190,7 @@
     });
 
     // =========================================================================
-    // 5. BOOT: ตรวจ LINE + รองรับลิงก์ตรง ?app=order หรือ ?app=hub
-    // =========================================================================
-    // =========================================================================
-    // 4.5 DRAGGABLE FLOATING DOCK (ลากย้ายปุ่มลอย OFFICE / ORDER ได้อิสระ + จำตำแหน่ง)
+    // 4.5 DRAGGABLE FLOATING DOCK (ลากย้ายปุ่มลอยอิสระ + จำตำแหน่ง)
     // =========================================================================
     (function initDraggableDock() {
       const POS_KEY = "premed_office_dock_pos_v1";
@@ -1166,8 +1201,8 @@
         const vw = window.innerWidth || 375;
         const vh = window.innerHeight || 667;
         const rect = floatingDock.getBoundingClientRect();
-        const w = rect.width > 20 ? rect.width : 200;
-        const h = rect.height > 20 ? rect.height : 46;
+        const w = rect.width > 20 ? rect.width : 170;
+        const h = rect.height > 20 ? rect.height : 38;
         return {
           left: Math.min(Math.max(8, leftPx), Math.max(8, vw - w - 8)),
           top:  Math.min(Math.max(8, topPx),  Math.max(8, vh - h - 8))
@@ -1221,7 +1256,6 @@
           try {
             localStorage.setItem(POS_KEY, JSON.stringify({ left: Math.round(rect.left), top: Math.round(rect.top) }));
           } catch (e) {}
-          // กันการลั่นคลิกปุ่มตอนเพิ่งปล่อยนิ้วจากการลาก
           floatingDock.dataset.justDragged = "1";
           setTimeout(function() { delete floatingDock.dataset.justDragged; }, 180);
         }
@@ -1278,6 +1312,9 @@
       restorePos();
     })();
 
+    // =========================================================================
+    // 5. BOOT: ตรวจ LINE + รองรับลิงก์ตรง ?app=order / hub / express / catalog
+    // =========================================================================
     window.addEventListener("resize", updateDeviceBadge);
     updateDeviceBadge();
     updateLastUsedHint();
@@ -1285,12 +1322,15 @@
     floatingDock.classList.add("show");
     checkLineInAppBrowser();
 
-    // ⚡ SMART PRELOAD: แอบอุ่นเฟรม "ออเดอร์ด่วน" ไว้เบื้องหลังทันทีหลังเปิดหน้า OFFICE 0.6 วิ
-    // พอกดการ์ด ⚡ ออเดอร์ด่วน หรือปุ่มลอย ⚡ จะเด้งขึ้นทันทีโดยไม่ต้องรอโหลดใหม่!
     function prewarmFrameSilent_(appKey) {
       try {
         if (loadedFrames[appKey]) return;
-        const frameMap = { order: frameOrder, hub: frameHub, express: frameExpress };
+        const frameMap = {
+          order:   frameOrder,
+          hub:     frameHub,
+          express: frameExpress,
+          catalog: frameCatalog
+        };
         const fr = frameMap[appKey];
         if (!fr || fr.getAttribute("src")) return;
         fr.onload = function() {
@@ -1305,7 +1345,7 @@
     try {
       const bootParams = new URLSearchParams(window.location.search);
       const directApp = (bootParams.get("app") || "").toLowerCase();
-      if (directApp === "order" || directApp === "hub" || directApp === "express") {
+      if (directApp === "order" || directApp === "hub" || directApp === "express" || directApp === "catalog") {
         bootedDirect = true;
         openApp(directApp);
       }

@@ -332,7 +332,7 @@
       pointer-events: auto;
     }
 
-    /* Floating One-Thumb Dock (ปรับขนาดให้กะทัดรัด ลากย้ายได้ สลับได้ทุกหน้า) */
+    /* Floating One-Thumb Dock */
     #officeFloatingDock {
       position: fixed;
       right: 10px;
@@ -395,7 +395,7 @@
     }
 
     /* =========================================================================
-       3. SPLASH, GPS SILENT LOADER & MODALS (LINE / GPS / EXPRESS PREVIEW)
+       3. SPLASH, GPS SILENT LOADER & MODALS (LINE / GPS / STRICT GPS GATE)
        ========================================================================= */
     #splash {
       position: fixed;
@@ -479,6 +479,12 @@
     }
     .overlay-modal.show { display: flex; pointer-events: auto; visibility: visible; }
 
+    /* ด่านบังคับ GPS (อยู่ชั้นบนสุด z-index: 90 ล็อกทับทุกหน้าและทุก iframe) */
+    #strictGpsLockModal {
+      z-index: 90;
+      background: rgba(15, 23, 42, 0.92);
+    }
+
     .modal-card {
       width: 100%;
       max-width: 400px;
@@ -488,6 +494,9 @@
       box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
       text-align: center;
       animation: popIn 0.2s ease-out;
+    }
+    .modal-card.strict-card {
+      border: 2px solid #ef4444;
     }
     @keyframes popIn {
       from { opacity: 0; transform: translateY(10px) scale(0.97); }
@@ -507,6 +516,7 @@
       font-size: 28px;
     }
     .modal-icon.warn  { background: #fef3c7; color: #d97706; }
+    .modal-icon.danger { background: #fee2e2; color: #dc2626; }
     .modal-icon.line  { background: #e8f0fe; color: #1a73e8; }
 
     .modal-title { font-size: 18px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
@@ -570,7 +580,6 @@
       .card-title { font-size: 16px; }
     }
 
-    /* Tablet (640px - 1023px): 2x2 คอลัมน์สมดุล 4 การ์ดพอดี */
     @media (min-width: 640px) and (max-width: 1023px) {
       #officeLauncher { padding: 28px 24px; }
       .apps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -579,7 +588,6 @@
       #officeFloatingDock { right: 16px; bottom: 18px; }
     }
 
-    /* Desktop (>= 1024px): 4 คอลัมน์เรียงสวยครบทุกเมนู */
     @media (min-width: 1024px) {
       #officeLauncher { padding: 36px 32px; }
       .office-hero { padding: 28px 30px; }
@@ -676,7 +684,7 @@
       </section>
 
       <footer class="launcher-footer">
-        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.6 MAX)</div>
+        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.7 GPS Guard)</div>
         <div>รองรับการปักหมุดหน้าจอโฮม (Chrome / Safari)</div>
       </footer>
     </div>
@@ -713,7 +721,7 @@
     <iframe
       id="frameCatalog"
       class="app-frame"
-      allow="clipboard-read *; clipboard-write *; fullscreen *"
+      allow="geolocation *; clipboard-read *; clipboard-write *; fullscreen *"
       allowfullscreen
       referrerpolicy="no-referrer-when-downgrade"
     ></iframe>
@@ -739,7 +747,7 @@
   <div id="gpsSilentLoader">
     <div class="loader-pill">
       <div class="mini-spin"></div>
-      <span>🛰️ กำลังตรวจสอบตำแหน่ง GPS...</span>
+      <span id="gpsSilentLoaderText">🛰️ กำลังตรวจสอบตำแหน่ง GPS...</span>
     </div>
   </div>
 
@@ -761,7 +769,25 @@
     </div>
   </div>
 
-  <!-- หน้าต่างเตือน GPS (เด้งเฉพาะตอนที่ปิด/บล็อก/จับ GPS ไม่ได้เท่านั้น) -->
+  <!-- ด่านบังคับเปิด GPS (Strict Lock — ทำงานเมื่อ CONTROL!GPS = ON ไม่มีปุ่มข้าม!) -->
+  <div id="strictGpsLockModal" class="overlay-modal">
+    <div class="modal-card strict-card">
+      <div class="modal-icon danger">📍</div>
+      <div id="strictGpsTitle" class="modal-title">กรุณาเปิด GPS ก่อนใช้งาน</div>
+      <div id="strictGpsDesc" class="modal-desc">
+        ระบบเปิดโหมดบังคับยืนยันตำแหน่ง (GPS = ON) กรุณาเปิด GPS และอนุญาตสิทธิ์เข้าถึงตำแหน่งเพื่อใช้งานต่อครับ
+      </div>
+      <div id="strictGpsStatus" class="modal-status"></div>
+      <div id="strictGpsGuide" class="modal-guide"></div>
+      <div class="btn-stack">
+        <button type="button" id="btnRetryStrictGps" class="btn btn-primary" onclick="retryStrictGpsCheck()">
+          🔄 เปิดแล้ว ตรวจสอบ GPS อีกครั้ง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างเตือน GPS สำหรับโหมดบันทึกเข้าพบ (เดิม — กรณี GPS = OFF) -->
   <div id="gpsModal" class="overlay-modal">
     <div class="modal-card">
       <div id="gpsIcon" class="modal-icon warn">⚠️</div>
@@ -799,7 +825,7 @@
 
   <script>
     // =========================================================================
-    // 1. CONFIG: ลิงก์ Web App (/exec) ล่าสุดทั้ง 4 เมนู
+    // 1. CONFIG: ลิงก์ Web App (/exec) ล่าสุดทั้ง 4 เมนู + API เช็ก/เก็บ Log GPS
     // =========================================================================
     const APP_URLS = {
       order:   "https://script.google.com/macros/s/AKfycbyazJosNqkPYzbbzVZ3ywm-aD_h-clNPuu-lZbUV4H83u2WqRVVm2-2qyOT8ef_cfTf/exec",
@@ -807,6 +833,9 @@
       express: "https://script.google.com/macros/s/AKfycbyazJosNqkPYzbbzVZ3ywm-aD_h-clNPuu-lZbUV4H83u2WqRVVm2-2qyOT8ef_cfTf/exec?mode=express",
       catalog: "https://script.google.com/macros/s/AKfycbybQkbV6PkTbyD7ZdF-zphEIbX_URyJMs7t-pcdiYS_4lPnzUswFYlEZgEDu1Y_ACbW/exec"
     };
+
+    // ใช้ Web App หลักของ DASHBOARD_ORDER_AI เป็นตัวอ่าน CONTROL!GPS และบันทึก Log
+    const GPS_GUARD_API_URL = APP_URLS.order;
 
     const APP_META = {
       order:   { title: "DASHBOARD ORDER", switchLabel: "📊 HUB",   other: "hub"   },
@@ -816,6 +845,7 @@
     };
 
     const LS_LAST_APP = "premed_office_last_app_v1";
+    const LS_PORTAL_USER = "premed_office_user_v1";
 
     const launcher     = document.getElementById("officeLauncher");
     const workspace    = document.getElementById("appWorkspace");
@@ -828,7 +858,9 @@
     const splashTitle  = document.getElementById("splashTitle");
     const splashSub    = document.getElementById("splashSub");
     const gpsLoader    = document.getElementById("gpsSilentLoader");
+    const gpsLoaderTxt = document.getElementById("gpsSilentLoaderText");
     const gpsModal     = document.getElementById("gpsModal");
+    const strictModal  = document.getElementById("strictGpsLockModal");
     const lineModal    = document.getElementById("lineModal");
     const expressModal = document.getElementById("expressModal");
 
@@ -845,7 +877,220 @@
     let lastGpsFailCode = "GPS_OFF";
 
     // =========================================================================
-    // 2. LAUNCHER & APP SWITCHING (Lazy Multi-Iframe)
+    // 1.5 STRICT GPS GUARD + ANTI-TURN-OFF WATCHDOG + LOGGING
+    // =========================================================================
+    const gpsPolicyState = {
+      checkedAt: 0,
+      required: false,
+      checkingPromise: null,
+      lastPos: null,
+      pendingAppKey: null,
+      isStrictLocked: false,
+      isCheckingNow: false,
+      heartbeatTimer: null
+    };
+
+    const GPS_POLICY_TTL_MS = 60 * 1000;      // เช็กสถานะ ON/OFF ในชีต CONTROL ใหม่ทุก 60 วิ
+    const GPS_HEARTBEAT_MS  = 5 * 60 * 1000;  // เช็ก GPS + เก็บพิกัดซ้ำทุก 5 นาทีระหว่างเปิดใช้งาน
+
+    function getPortalUserLabel() {
+      try {
+        const u = (localStorage.getItem(LS_PORTAL_USER) || "").trim().toUpperCase();
+        if (u) return u;
+      } catch (e) {}
+      return "PORTAL_GUEST";
+    }
+
+    function getShortDeviceLabel() {
+      if (isIOS) return "iOS Safari";
+      if (isAndroid) return "Android Browser";
+      return "Desktop";
+    }
+
+    async function fetchGpsPolicy(forceRefresh) {
+      const now = Date.now();
+      if (!forceRefresh && gpsPolicyState.checkedAt > 0 && (now - gpsPolicyState.checkedAt) < GPS_POLICY_TTL_MS) {
+        return gpsPolicyState.required;
+      }
+      if (gpsPolicyState.checkingPromise) return gpsPolicyState.checkingPromise;
+
+      gpsPolicyState.checkingPromise = (async function() {
+        try {
+          const url = GPS_GUARD_API_URL + "?action=gps_status&_t=" + Date.now();
+          const resp = await fetch(url, { method: "GET", cache: "no-store" });
+          const json = await resp.json();
+          gpsPolicyState.required = !!(json && json.required === true);
+          gpsPolicyState.checkedAt = Date.now();
+          return gpsPolicyState.required;
+        } catch (err) {
+          // กรณีเน็ตสะดุดตอนเช็ก Policy ให้ยึดค่าล่าสุดที่เคยรู้ไว้
+          return gpsPolicyState.required;
+        } finally {
+          gpsPolicyState.checkingPromise = null;
+        }
+      })();
+
+      return gpsPolicyState.checkingPromise;
+    }
+
+    function sendPortalGpsLog(moduleKey, eventName, pos) {
+      try {
+        const payload = {
+          action: "gps_log",
+          user: getPortalUserLabel(),
+          module: String(moduleKey || currentApp || "PORTAL").toUpperCase(),
+          event: eventName || "CHECK",
+          lat: pos ? Number(pos.coords.latitude).toFixed(6) : "",
+          lng: pos ? Number(pos.coords.longitude).toFixed(6) : "",
+          accuracy: pos ? Math.round(pos.coords.accuracy || 0) : "",
+          device: getShortDeviceLabel()
+        };
+        fetch(GPS_GUARD_API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          keepalive: true,
+          body: JSON.stringify(payload)
+        }).catch(function() {});
+      } catch (e) {}
+    }
+
+    function buildGpsGuideHtml(err) {
+      const isBrave = !!(navigator.brave && navigator.brave.isBrave);
+      if (err && err.code === 1) {
+        if (isIOS) {
+          return "<b>📱 วิธีเปิดบน iPhone (Safari):</b><br>1. แตะไอคอน <b>กอ / ตั้งค่าหน้าเว็บ</b> ที่ช่องลิงก์ → <b>การตั้งค่าเว็บไซต์</b> → <b>ตำแหน่งที่ตั้ง</b> เลือก <b>อนุญาต</b><br>2. เช็กที่ <b>การตั้งค่าเครื่อง → ความเป็นส่วนตัว → บริการหาตำแหน่งที่ตั้ง → เว็บไซต์ Safari</b>";
+        }
+        if (isBrave) {
+          return "<b>🦁 วิธีเปิดบน Android (Brave):</b><br>1. แตะรูป <b>สิงโตสีส้ม (Shields)</b> มุมขวาช่องลิงก์แล้วปิด Shields สำหรับเว็บนี้<br>2. หรือเปิดด้วย <b>Google Chrome</b> แทนครับ";
+        }
+        return "<b>📱 วิธีเปิดบน Android (Chrome):</b><br>1. แตะรูป <b>ตั้งค่า / แม่กุญแจ</b> ด้านหน้าช่องลิงก์ → <b>สิทธิ์</b> → เปิด <b>ตำแหน่ง (Location)</b><br>2. เปิดสวิตช์ <b>ตำแหน่ง (GPS)</b> บนแถบด้านบนของมือถือ";
+      }
+      return "<b>💡 วิธีแก้ไข:</b> ลากแถบด้านบนของมือถือลงมาเปิด <b>ตำแหน่ง (Location / GPS)</b> แล้วกดปุ่มตรวจสอบอีกครั้งครับ";
+    }
+
+    function showStrictGpsLock(err, reasonTitle) {
+      gpsPolicyState.isStrictLocked = true;
+      const titleEl = document.getElementById("strictGpsTitle");
+      const descEl  = document.getElementById("strictGpsDesc");
+      const statEl  = document.getElementById("strictGpsStatus");
+      const guideEl = document.getElementById("strictGpsGuide");
+      const btnEl   = document.getElementById("btnRetryStrictGps");
+
+      titleEl.textContent = reasonTitle || "กรุณาเปิด GPS ก่อนใช้งาน";
+      let reason = "ระบบไม่สามารถอ่านพิกัด GPS ได้ กรุณาเปิดตำแหน่ง (Location) เพื่อใช้งานต่อครับ";
+      if (err && err.code === 1) reason = "คุณยังไม่ได้อนุญาตสิทธิ์เข้าถึงตำแหน่ง (Location) ให้กับเบราว์เซอร์";
+      else if (err && err.code === 2) reason = "ตรวจพบว่า GPS ของเครื่องถูกปิดอยู่ หรืออยู่ในจุดอับสัญญาณ";
+      else if (err && err.code === 3) reason = "จับสัญญาณ GPS ไม่ทัน กรุณากดลองใหม่อีกครั้ง";
+
+      descEl.innerHTML = `<b style="color:#b91c1c;">${reason}</b><br>ต้องเปิด GPS ก่อนจึงจะสามารถใช้งานระบบต่อได้ครับ`;
+      guideEl.innerHTML = buildGpsGuideHtml(err);
+      guideEl.style.display = "block";
+      statEl.style.display = "none";
+      btnEl.disabled = false;
+      btnEl.textContent = "🔄 เปิดแล้ว ตรวจสอบ GPS อีกครั้ง";
+
+      strictModal.classList.add("show");
+    }
+
+    function hideStrictGpsLock() {
+      gpsPolicyState.isStrictLocked = false;
+      strictModal.classList.remove("show");
+    }
+
+    function verifyStrictGps(moduleKey, eventName, showLoaderUI) {
+      return new Promise(function(resolve) {
+        if (!navigator.geolocation) {
+          sendPortalGpsLog(moduleKey, "BLOCKED_NO_SUPPORT", null);
+          showStrictGpsLock({ code: 2 }, "อุปกรณ์ไม่รองรับ GPS");
+          return resolve(false);
+        }
+
+        if (showLoaderUI) {
+          gpsLoaderTxt.textContent = "🛰️ กำลังตรวจสอบตำแหน่ง GPS...";
+          gpsLoader.classList.add("show");
+        }
+
+        gpsPolicyState.isCheckingNow = true;
+        navigator.geolocation.getCurrentPosition(
+          function(pos) {
+            gpsPolicyState.isCheckingNow = false;
+            gpsLoader.classList.remove("show");
+            gpsPolicyState.lastPos = pos;
+            hideStrictGpsLock();
+            sendPortalGpsLog(moduleKey, eventName, pos);
+            resolve(true);
+          },
+          function(err) {
+            gpsPolicyState.isCheckingNow = false;
+            gpsLoader.classList.remove("show");
+            sendPortalGpsLog(moduleKey, "BLOCKED_" + eventName, null);
+            const titleTxt = (eventName === "RESUME" || eventName === "HEARTBEAT")
+              ? "⚠️ ตรวจพบการปิด GPS ระหว่างใช้งาน"
+              : "📍 กรุณาเปิด GPS ก่อนเข้าใช้งาน";
+            showStrictGpsLock(err, titleTxt);
+            resolve(false);
+          },
+          { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 }
+        );
+      });
+    }
+
+    async function retryStrictGpsCheck() {
+      const btnEl = document.getElementById("btnRetryStrictGps");
+      const statEl = document.getElementById("strictGpsStatus");
+      btnEl.disabled = true;
+      statEl.textContent = "🛰️ กำลังตรวจสอบตำแหน่ง GPS...";
+      statEl.style.display = "block";
+
+      // เช็ก Policy ล่าสุดเผื่อแอดมินเพิ่งกดเปลี่ยนเป็น OFF
+      const required = await fetchGpsPolicy(true);
+      if (!required) {
+        hideStrictGpsLock();
+        if (gpsPolicyState.pendingAppKey) {
+          const nextApp = gpsPolicyState.pendingAppKey;
+          gpsPolicyState.pendingAppKey = null;
+          openAppInternal_(nextApp);
+        }
+        return;
+      }
+
+      const mod = gpsPolicyState.pendingAppKey || currentApp || "PORTAL";
+      const ok = await verifyStrictGps(mod, "RETRY", false);
+      if (ok && gpsPolicyState.pendingAppKey) {
+        const nextApp = gpsPolicyState.pendingAppKey;
+        gpsPolicyState.pendingAppKey = null;
+        openAppInternal_(nextApp);
+      }
+    }
+
+    function startGpsWatchdog_() {
+      // 1) ดักจับทันทีเมื่อสลับแอปไปตั้งค่าปิด GPS แล้วสลับกลับมาหน้าเว็บ
+      document.addEventListener("visibilitychange", async function() {
+        if (document.visibilityState !== "visible") return;
+        if (!currentApp || gpsPolicyState.isCheckingNow) return;
+        const required = await fetchGpsPolicy(false);
+        if (!required) {
+          hideStrictGpsLock();
+          return;
+        }
+        verifyStrictGps(currentApp, "RESUME", false);
+      });
+
+      // 2) Heartbeat เช็กซ้ำและบันทึกพิกัดทุก 5 นาที (กันแอบปิด GPS ค้างไว้ข้างใน)
+      if (gpsPolicyState.heartbeatTimer) clearInterval(gpsPolicyState.heartbeatTimer);
+      gpsPolicyState.heartbeatTimer = setInterval(async function() {
+        if (document.visibilityState !== "visible" || !currentApp || gpsPolicyState.isCheckingNow) return;
+        const required = await fetchGpsPolicy(true);
+        if (!required) {
+          hideStrictGpsLock();
+          return;
+        }
+        verifyStrictGps(currentApp, "HEARTBEAT", false);
+      }, GPS_HEARTBEAT_MS);
+    }
+
+    // =========================================================================
+    // 2. LAUNCHER & APP SWITCHING (Lazy Multi-Iframe + GPS Gate)
     // =========================================================================
     function buildForwardQuery() {
       try {
@@ -895,7 +1140,22 @@
       });
     }
 
-    function openApp(appKey) {
+    // ฟังก์ชันหลักที่ปุ่มทั้ง 4 การ์ดและ Dock เรียก -> ตรวจ GPS ก่อนเข้าเสมอถ้า CONTROL!GPS = ON
+    async function openApp(appKey) {
+      if (!APP_META[appKey]) return;
+
+      const required = await fetchGpsPolicy(false);
+      if (required) {
+        gpsPolicyState.pendingAppKey = appKey;
+        const ok = await verifyStrictGps(appKey, "ENTER", true);
+        if (!ok) return; // ล็อกหน้าจอไว้จนกว่าจะเปิด GPS
+        gpsPolicyState.pendingAppKey = null;
+      }
+
+      openAppInternal_(appKey);
+    }
+
+    function openAppInternal_(appKey) {
       if (!APP_META[appKey]) return;
 
       const frameMap = {
@@ -968,11 +1228,7 @@
     }
 
     function openExpressOrder() {
-      if (APP_URLS.express) {
-        window.location.href = APP_URLS.express;
-        return;
-      }
-      expressModal.classList.add("show");
+      openApp("express");
     }
 
     function closeExpressModal() {
@@ -1055,6 +1311,11 @@
     }
 
     function skipGpsModal() {
+      // ถ้าเปิดโหมดบังคับ GPS = ON ห้ามกดข้าม
+      if (gpsPolicyState.required) {
+        requestTopLevelGps();
+        return;
+      }
       finishGpsModalAndReply({
         ok: false,
         lat: null,
@@ -1071,39 +1332,29 @@
       const descEl = document.getElementById("gpsDesc");
       const guideEl = document.getElementById("gpsGuide");
       const btnAllow = document.getElementById("btnAllowGps");
-      const isBrave = !!(navigator.brave && navigator.brave.isBrave);
+      const btnSkip  = document.getElementById("btnSkipGps");
 
       iconEl.className = "modal-icon warn";
       iconEl.textContent = "⚠️";
       titleEl.textContent = "ยังไม่ได้รับพิกัด GPS";
 
       let reason = "ไม่สามารถดึงพิกัดได้ในขณะนี้";
-      let guideHtml = "";
-
       if (err && err.code === 1) {
         lastGpsFailCode = "DENIED";
         reason = "เบราว์เซอร์ยังไม่ได้รับอนุญาตให้เข้าถึงตำแหน่ง";
-        if (isIOS) {
-          guideHtml = "<b>📱 วิธีเปิดบน iPhone (Safari):</b><br>1. แตะไอคอน <b>กอ / ตั้งค่าหน้าเว็บ</b> ที่ช่องลิงก์ → <b>การตั้งค่าเว็บไซต์</b> → <b>ตำแหน่งที่ตั้ง</b> เลือก <b>อนุญาต</b><br>2. เช็กที่ <b>การตั้งค่าเครื่อง → ความเป็นส่วนตัว → บริการหาตำแหน่งที่ตั้ง → เว็บไซต์ Safari</b>";
-        } else if (isBrave) {
-          guideHtml = "<b>🦁 วิธีเปิดบน Android (Brave):</b><br>1. แตะรูป <b>สิงโตสีส้ม (Shields)</b> มุมขวาช่องลิงก์แล้วปิด Shields สำหรับเว็บนี้<br>2. หรือเปลี่ยนไปเปิดด้วย <b>Google Chrome</b> แทนจะเสถียรที่สุดครับ";
-        } else {
-          guideHtml = "<b>📱 วิธีเปิดบน Android (Chrome):</b><br>1. แตะรูป <b>ตั้งค่า / แม่กุญแจ</b> ด้านหน้าช่องลิงก์ → <b>สิทธิ์</b> → เปิด <b>ตำแหน่ง (Location)</b><br>2. เปิดสวิตช์ <b>ตำแหน่ง (GPS)</b> บนแถบด้านบนของมือถือ";
-        }
       } else if (err && err.code === 2) {
         lastGpsFailCode = "GPS_OFF";
         reason = "สัญญาณ GPS ของเครื่องปิดอยู่ หรืออยู่จุดอับสัญญาณ";
-        guideHtml = "<b>💡 วิธีแก้ไข:</b> ลากแถบด้านบนของมือถือลงมาเปิด <b>ตำแหน่ง (Location / GPS)</b> แล้วกดลองใหม่อีกครั้งครับ";
       } else {
         lastGpsFailCode = "GPS_OFF";
         reason = "จับสัญญาณ GPS ไม่ทัน (พื้นที่อับสัญญาณ)";
-        guideHtml = "<b>💡 คำแนะนำ:</b> สามารถกดลองจับใหม่อีกครั้ง หรือกดข้ามไปกรอกเข้าพบก่อนได้ครับ";
       }
 
-      descEl.innerHTML = `<b style="color:#b45309;">${reason}</b><br>เปิด GPS แล้วลองใหม่ หรือกดข้ามไปกรอกข้อมูลก่อนได้ครับ`;
-      guideEl.innerHTML = guideHtml;
-      guideEl.style.display = guideHtml ? "block" : "none";
+      descEl.innerHTML = `<b style="color:#b45309;">${reason}</b><br>${gpsPolicyState.required ? "ระบบบังคับเปิด GPS กรุณาเปิดแล้วลองใหม่อีกครั้งครับ" : "เปิด GPS แล้วลองใหม่ หรือกดข้ามไปกรอกข้อมูลก่อนได้ครับ"}`;
+      guideEl.innerHTML = buildGpsGuideHtml(err);
+      guideEl.style.display = "block";
       btnAllow.textContent = "🔄 เปิดแล้ว ลองจับ GPS อีกครั้ง";
+      btnSkip.style.display = gpsPolicyState.required ? "none" : "inline-flex";
       setGpsUiBusy(false, "");
     }
 
@@ -1114,10 +1365,12 @@
         return;
       }
 
+      gpsLoaderTxt.textContent = "🛰️ กำลังตรวจสอบตำแหน่ง GPS...";
       gpsLoader.classList.add("show");
 
       navigator.geolocation.getCurrentPosition(
         function(pos) {
+          if (gpsPolicyState.required) sendPortalGpsLog(currentApp || "ORDER", "VISIT_CHECKIN", pos);
           finishGpsModalAndReply({
             ok: true,
             lat: pos.coords.latitude,
@@ -1147,6 +1400,7 @@
       navigator.geolocation.getCurrentPosition(
         function(pos) {
           setGpsUiBusy(false, "");
+          if (gpsPolicyState.required) sendPortalGpsLog(currentApp || "ORDER", "VISIT_CHECKIN", pos);
           finishGpsModalAndReply({
             ok: true,
             lat: pos.coords.latitude,
@@ -1165,6 +1419,22 @@
 
     window.addEventListener("message", function(event) {
       if (!event.data) return;
+
+      // รับชื่อเขต/ผู้แทนจาก iframe (DASHBOARD_ORDER_AI / Express) เพื่อใช้บันทึก Log ให้ตรงตัว
+      if (event.data.type === "PREMED_USER_SYNC" && event.data.user) {
+        try {
+          const cleanU = String(event.data.user).trim().toUpperCase();
+          if (cleanU && cleanU !== "-") {
+            localStorage.setItem(LS_PORTAL_USER, cleanU);
+            // บันทึก Log ผูกชื่อเขตทันที 1 ครั้งถ้ามีพิกัดล่าสุดอยู่และโหมด GPS เปิดอยู่
+            if (gpsPolicyState.required && gpsPolicyState.lastPos) {
+              sendPortalGpsLog(currentApp || "ORDER", "LOGIN_SYNC", gpsPolicyState.lastPos);
+            }
+          }
+        } catch (e) {}
+        return;
+      }
+
       if (event.data.type === "PREMED_REFOCUS_IFRAME") {
         launcher.classList.add("hidden-view");
         launcher.style.display = "none";
@@ -1175,6 +1445,7 @@
         }
         return;
       }
+
       if (event.data.type !== "PREMED_OPEN_GPS_MODAL") return;
 
       activeModalSource = event.source;
@@ -1313,7 +1584,7 @@
     })();
 
     // =========================================================================
-    // 5. BOOT: ตรวจ LINE + รองรับลิงก์ตรง ?app=order / hub / express / catalog
+    // 5. BOOT: ตรวจ LINE + โหลดสถานะ GPS Policy + เริ่ม Watchdog
     // =========================================================================
     window.addEventListener("resize", updateDeviceBadge);
     updateDeviceBadge();
@@ -1321,6 +1592,10 @@
     syncDockActiveState_("office");
     floatingDock.classList.add("show");
     checkLineInAppBrowser();
+    startGpsWatchdog_();
+
+    // อุ่นสถานะ GPS ON/OFF ล่วงหน้าตั้งแต่เปิดหน้า Portal
+    fetchGpsPolicy(true);
 
     function prewarmFrameSilent_(appKey) {
       try {

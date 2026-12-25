@@ -384,6 +384,16 @@
       transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
     }
     .dock-btn:active { transform: scale(0.94); }
+    .dock-btn.dock-home {
+      background: #FEF9C3;
+      color: #556B2F;
+      font-family: 'Montserrat', 'Kanit', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      border: 1.5px solid #6B8E23;
+      padding: 0 6px;
+    }
     .dock-btn.dock-order   { background: rgba(37, 99, 235, 0.85); }
     .dock-btn.dock-hub     { background: rgba(15, 157, 88, 0.85); font-size: 10px; padding: 0 6px; }
     .dock-btn.dock-express { background: rgba(217, 119, 6, 0.85); }
@@ -391,6 +401,12 @@
     .dock-btn.is-current   {
       background: #fbbc04;
       color: #0f172a;
+      box-shadow: 0 0 0 1.5px #ffffff;
+    }
+    .dock-btn.dock-home.is-current {
+      background: #FEF08A;
+      color: #4A5D23;
+      border-color: #556B2F;
       box-shadow: 0 0 0 1.5px #ffffff;
     }
 
@@ -727,9 +743,10 @@
     ></iframe>
   </div>
 
-  <!-- ปุ่มลอย 4 ปุ่มขนาดกะทัดรัด ลากย้ายได้ สลับได้ทุกหน้า -->
+  <!-- ปุ่มลอย 5 ปุ่มขนาดกะทัดรัด ลากย้ายได้ (ปุ่ม 17 กลับหน้า Home + สลับได้ทุกหน้า) -->
   <div id="officeFloatingDock">
     <span class="dock-grip" id="dockGrip" title="แตะค้างเพื่อลากย้ายตำแหน่ง">⠿</span>
+    <button type="button" id="btnDockHome" class="dock-btn dock-home" onclick="backToOfficeLauncher()" title="กลับหน้าแรก PREMED OFFICE (4 เมนู)">17</button>
     <button type="button" id="btnDockOrder" class="dock-btn dock-order" onclick="openApp('order')" title="แดชบอร์ด">📋</button>
     <button type="button" id="btnDockHub" class="dock-btn dock-hub" onclick="openApp('hub')" title="HUB">HUB</button>
     <button type="button" id="btnDockExpress" class="dock-btn dock-express" onclick="openApp('express')" title="ออเดอร์ด่วน">⚡</button>
@@ -1129,6 +1146,7 @@
 
     function syncDockActiveState_(activeKey) {
       const ids = {
+        office:  "btnDockHome",
         order:   "btnDockOrder",
         hub:     "btnDockHub",
         express: "btnDockExpress",
@@ -1203,6 +1221,7 @@
     }
 
     function backToOfficeLauncher() {
+      currentApp = "";
       hideSplash();
       workspace.classList.remove("active");
       workspace.style.display = "none";
@@ -1472,7 +1491,7 @@
         const vw = window.innerWidth || 375;
         const vh = window.innerHeight || 667;
         const rect = floatingDock.getBoundingClientRect();
-        const w = rect.width > 20 ? rect.width : 170;
+        const w = rect.width > 20 ? rect.width : 205;
         const h = rect.height > 20 ? rect.height : 38;
         return {
           left: Math.min(Math.max(8, leftPx), Math.max(8, vw - w - 8)),

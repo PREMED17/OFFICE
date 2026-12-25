@@ -386,13 +386,15 @@
     .dock-btn:active { transform: scale(0.94); }
     .dock-btn.dock-home {
       background: #FEF9C3;
-      color: #556B2F;
-      font-family: 'Montserrat', 'Kanit', sans-serif;
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-      border: 1.5px solid #6B8E23;
+      color: #15803d;
+      border: 1.5px solid #16a34a;
       padding: 0 6px;
+    }
+    .dock-btn.dock-home svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+      fill: currentColor;
     }
     .dock-btn.dock-order   { background: rgba(37, 99, 235, 0.85); }
     .dock-btn.dock-hub     { background: rgba(15, 157, 88, 0.85); font-size: 10px; padding: 0 6px; }
@@ -405,8 +407,8 @@
     }
     .dock-btn.dock-home.is-current {
       background: #FEF08A;
-      color: #4A5D23;
-      border-color: #556B2F;
+      color: #166534;
+      border-color: #15803d;
       box-shadow: 0 0 0 1.5px #ffffff;
     }
 
@@ -743,10 +745,10 @@
     ></iframe>
   </div>
 
-  <!-- ปุ่มลอย 5 ปุ่มขนาดกะทัดรัด ลากย้ายได้ (ปุ่ม 17 กลับหน้า Home + สลับได้ทุกหน้า) -->
+  <!-- ปุ่มลอย 5 ปุ่มขนาดกะทัดรัด ลากย้ายได้ (ปุ่มรูปบ้านสีเขียวกลับหน้า Home + สลับได้ทุกหน้า) -->
   <div id="officeFloatingDock">
     <span class="dock-grip" id="dockGrip" title="แตะค้างเพื่อลากย้ายตำแหน่ง">⠿</span>
-    <button type="button" id="btnDockHome" class="dock-btn dock-home" onclick="backToOfficeLauncher()" title="กลับหน้าแรก PREMED OFFICE (4 เมนู)">17</button>
+    <button type="button" id="btnDockHome" class="dock-btn dock-home" onclick="backToOfficeLauncher()" title="กลับหน้าแรก PREMED OFFICE (4 เมนู)" aria-label="กลับหน้าแรก PREMED OFFICE"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 12h3v8h5.5v-6h3v6H19v-8h3L12 3z"/></svg></button>
     <button type="button" id="btnDockOrder" class="dock-btn dock-order" onclick="openApp('order')" title="แดชบอร์ด">📋</button>
     <button type="button" id="btnDockHub" class="dock-btn dock-hub" onclick="openApp('hub')" title="HUB">HUB</button>
     <button type="button" id="btnDockExpress" class="dock-btn dock-express" onclick="openApp('express')" title="ออเดอร์ด่วน">⚡</button>

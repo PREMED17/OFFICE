@@ -750,7 +750,7 @@
       </section>
 
       <footer class="launcher-footer">
-        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.8.1 HERE Check-in Icon)</div>
+        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.9 Turbo Check-in + HERE Icon)</div>
         <div>รองรับการปักหมุดหน้าจอโฮม (Chrome / Safari)</div>
       </footer>
     </div>
@@ -1094,6 +1094,7 @@
             gpsPolicyState.isCheckingNow = false;
             gpsLoader.classList.remove("show");
             gpsPolicyState.lastPos = pos;
+            gpsPolicyState.lastPosAt = Date.now();
             hideStrictGpsLock();
             sendPortalGpsLog(moduleKey, eventName, pos);
             resolve(true);
@@ -1108,7 +1109,7 @@
             showStrictGpsLock(err, titleTxt);
             resolve(false);
           },
-          { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 }
+          { enableHighAccuracy: true, maximumAge: 15000, timeout: 12000 }
         );
       });
     }
@@ -1542,11 +1543,29 @@
         return;
       }
 
+      // ⚡ ถ้าเพิ่งจับพิกัด GPS สดๆ ภายใน 30 วิที่ผ่านมา (เช่น ตอนกดปุ่มเข้าแอปหรือเพิ่งเช็กอินจุดก่อน) ส่งผ่านทันทีใน 0ms!
+      const freshAge = Date.now() - (gpsPolicyState.lastPosAt || 0);
+      if (gpsPolicyState.lastPos && gpsPolicyState.lastPos.coords && freshAge >= 0 && freshAge < 30000) {
+        const p = gpsPolicyState.lastPos;
+        if (gpsPolicyState.required) sendPortalGpsLog(currentApp || "ORDER", "VISIT_CHECKIN", p);
+        finishGpsModalAndReply({
+          ok: true,
+          lat: p.coords.latitude,
+          lng: p.coords.longitude,
+          accuracy: Math.round(p.coords.accuracy || 0),
+          status: "OK",
+          capturedAt: gpsPolicyState.lastPosAt
+        });
+        return;
+      }
+
       gpsLoaderTxt.textContent = "🛰️ กำลังตรวจสอบตำแหน่ง GPS...";
       gpsLoader.classList.add("show");
 
       navigator.geolocation.getCurrentPosition(
         function(pos) {
+          gpsPolicyState.lastPos = pos;
+          gpsPolicyState.lastPosAt = Date.now();
           if (gpsPolicyState.required) sendPortalGpsLog(currentApp || "ORDER", "VISIT_CHECKIN", pos);
           finishGpsModalAndReply({
             ok: true,
@@ -1562,7 +1581,7 @@
           showGpsErrorHelp(err);
           gpsModal.classList.add("show");
         },
-        { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+        { enableHighAccuracy: true, timeout: 6000, maximumAge: 15000 }
       );
     }
 
@@ -1640,6 +1659,12 @@
       if (event.data.type === "PREMED_ORDER_NEED_LOGIN") {
         loadedFrames.order = true;
         hideSplash();
+        return;
+      }
+
+      // ปุ่ม "🏠 กลับหน้า PREMED OFFICE" หลังเช็กอินเสร็จ
+      if (event.data.type === "PREMED_BACK_TO_LAUNCHER") {
+        backToOfficeLauncher();
         return;
       }
 

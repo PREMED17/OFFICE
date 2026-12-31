@@ -342,30 +342,67 @@
       pointer-events: auto;
     }
 
-    /* Floating One-Thumb Dock */
+    /* Floating One-Thumb Collapsible Dock (2 ปุ่มหลัก: Home + HERE + ปุ่มจิ้มขยาย/หด 4 เมนู ไม่ออโต้) */
     #officeFloatingDock {
       position: fixed;
       right: 10px;
       bottom: calc(68px + env(safe-area-inset-bottom, 0px));
       z-index: 30;
       display: none;
+      flex-direction: row;
       align-items: center;
-      gap: 4px;
       padding: 4px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.86);
+      background: rgba(15, 23, 42, 0.88);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       box-shadow: var(--shadow-float);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      max-width: calc(100vw - 16px);
     }
     #officeFloatingDock.show { display: inline-flex; }
     #officeFloatingDock.is-dragging { opacity: 0.92; transform: scale(1.03); }
+    #officeFloatingDock.dock-side-left { flex-direction: row-reverse; }
+
+    .dock-core {
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    #officeFloatingDock.dock-side-left .dock-core {
+      flex-direction: row-reverse;
+    }
+
+    .dock-extra-menus {
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 4px;
+      max-width: 0;
+      opacity: 0;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      pointer-events: none;
+      transition: max-width 0.22s ease, opacity 0.18s ease, margin 0.22s ease;
+    }
+    #officeFloatingDock.is-expanded .dock-extra-menus {
+      max-width: 210px;
+      opacity: 1;
+      margin-right: 4px;
+      pointer-events: auto;
+    }
+    #officeFloatingDock.dock-side-left.is-expanded .dock-extra-menus {
+      margin-right: 0;
+      margin-left: 4px;
+    }
 
     .dock-grip {
       color: rgba(255, 255, 255, 0.6);
       font-size: 12px;
-      padding: 0 2px 0 4px;
+      padding: 0 3px;
       cursor: grab;
       user-select: none;
       touch-action: none;
@@ -378,7 +415,7 @@
       border: none;
       border-radius: 999px;
       height: 29px;
-      min-width: 31px;
+      min-width: 30px;
       padding: 0 7px;
       font-family: inherit;
       font-size: 12px;
@@ -391,9 +428,53 @@
       justify-content: center;
       gap: 2px;
       white-space: nowrap;
+      flex-shrink: 0;
       transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
     }
     .dock-btn:active { transform: scale(0.94); }
+
+    .dock-btn.dock-toggle {
+      position: relative;
+      min-width: 29px;
+      padding: 0 6px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+    }
+    .dock-btn.dock-toggle svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+      fill: currentColor;
+      transition: transform 0.2s ease;
+    }
+    #officeFloatingDock.dock-side-right.is-expanded .dock-btn.dock-toggle svg {
+      transform: rotate(180deg);
+    }
+    #officeFloatingDock.dock-side-left .dock-btn.dock-toggle svg {
+      transform: rotate(180deg);
+    }
+    #officeFloatingDock.dock-side-left.is-expanded .dock-btn.dock-toggle svg {
+      transform: rotate(0deg);
+    }
+    #officeFloatingDock.is-expanded .dock-btn.dock-toggle {
+      background: rgba(255, 255, 255, 0.3);
+    }
+    .dock-btn.dock-toggle.has-active-child::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fbbc04;
+      border: 1px solid #0f172a;
+    }
+    #officeFloatingDock.is-expanded .dock-btn.dock-toggle.has-active-child::after {
+      display: none;
+    }
+
     .dock-btn.dock-home {
       background: #FEF9C3;
       color: #15803d;
@@ -750,7 +831,7 @@
       </section>
 
       <footer class="launcher-footer">
-        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.9 Turbo Check-in + HERE Icon)</div>
+        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v3.0 Collapsible Dock + HERE Icon)</div>
         <div>รองรับการปักหมุดหน้าจอโฮม (Chrome / Safari)</div>
       </footer>
     </div>
@@ -793,22 +874,29 @@
     ></iframe>
   </div>
 
-  <!-- ปุ่มลอย 5 ปุ่มขนาดกะทัดรัด ลากย้ายได้ (ปุ่มรูปบ้านสีเขียวกลับหน้า Home + สลับได้ทุกหน้า) -->
-  <div id="officeFloatingDock">
-    <span class="dock-grip" id="dockGrip" title="แตะค้างเพื่อลากย้ายตำแหน่ง">⠿</span>
-    <button type="button" id="btnDockHome" class="dock-btn dock-home" onclick="backToOfficeLauncher()" title="กลับหน้าแรก PREMED OFFICE (4 เมนู)" aria-label="กลับหน้าแรก PREMED OFFICE"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 12h3v8h5.5v-6h3v6H19v-8h3L12 3z"/></svg></button>
-    <button type="button" id="btnDockOrder" class="dock-btn dock-order" onclick="openApp('order')" title="แดชบอร์ด">📋</button>
-    <button type="button" id="btnDockHub" class="dock-btn dock-hub" onclick="openApp('hub')" title="HUB">HUB</button>
-    <button type="button" id="btnDockExpress" class="dock-btn dock-express" onclick="openApp('express')" title="ออเดอร์ด่วน">⚡</button>
-    <button type="button" id="btnDockCatalog" class="dock-btn dock-catalog" onclick="openApp('catalog')" title="แคตตาล็อกยา">📖</button>
-    <button type="button" id="btnDockVisit" class="dock-btn dock-visit" onclick="openVisitShortcut()" title="เช็กอิน / บันทึกเข้าพบลูกค้า (เฉพาะผู้แทน)" aria-label="เช็กอิน บันทึกเข้าพบลูกค้า">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <circle cx="12" cy="5.2" r="2.4"/>
-        <path d="M15.8 9.8c-.4-.5-1-.8-1.7-.8H9.9c-.7 0-1.3.3-1.7.8L6.5 12l1.4 1.1 1.4-1.7v5.4h1.9v-3h1.6v3h1.9v-5.4l1.4 1.7 1.4-1.1-1.7-2.2z"/>
-        <ellipse cx="12" cy="19.8" rx="6.5" ry="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/>
-      </svg>
-      <span class="dock-visit-label">HERE</span>
-    </button>
+  <!-- ปุ่มลอยแบบจิ้มขยาย/จิ้มหด (โชว์ตลอด 2 ปุ่ม: Home + HERE | แตะลูกศรเพื่อกาง/หดอีก 4 เมนู ไม่ออโต้) -->
+  <div id="officeFloatingDock" class="dock-side-right">
+    <div id="dockExtraMenus" class="dock-extra-menus" aria-hidden="true">
+      <button type="button" id="btnDockOrder" class="dock-btn dock-order" onclick="openApp('order')" title="แดชบอร์ด">📋</button>
+      <button type="button" id="btnDockHub" class="dock-btn dock-hub" onclick="openApp('hub')" title="HUB">HUB</button>
+      <button type="button" id="btnDockExpress" class="dock-btn dock-express" onclick="openApp('express')" title="ออเดอร์ด่วน">⚡</button>
+      <button type="button" id="btnDockCatalog" class="dock-btn dock-catalog" onclick="openApp('catalog')" title="แคตตาล็อกยา">📖</button>
+    </div>
+    <div class="dock-core">
+      <button type="button" id="btnDockToggle" class="dock-btn dock-toggle" onclick="toggleOfficeDockMenus()" title="ขยาย / หด เมนูลัด (4 เมนู)" aria-label="ขยายหรือหดเมนูลัด" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+      </button>
+      <button type="button" id="btnDockHome" class="dock-btn dock-home" onclick="backToOfficeLauncher()" title="กลับหน้าแรก PREMED OFFICE" aria-label="กลับหน้าแรก PREMED OFFICE"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 12h3v8h5.5v-6h3v6H19v-8h3L12 3z"/></svg></button>
+      <button type="button" id="btnDockVisit" class="dock-btn dock-visit" onclick="openVisitShortcut()" title="เช็กอิน / บันทึกเข้าพบลูกค้า (เฉพาะผู้แทน)" aria-label="เช็กอิน บันทึกเข้าพบลูกค้า">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="12" cy="5.2" r="2.4"/>
+          <path d="M15.8 9.8c-.4-.5-1-.8-1.7-.8H9.9c-.7 0-1.3.3-1.7.8L6.5 12l1.4 1.1 1.4-1.7v5.4h1.9v-3h1.6v3h1.9v-5.4l1.4 1.7 1.4-1.1-1.7-2.2z"/>
+          <ellipse cx="12" cy="19.8" rx="6.5" ry="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        </svg>
+        <span class="dock-visit-label">HERE</span>
+      </button>
+      <span class="dock-grip" id="dockGrip" title="แตะค้างเพื่อลากย้ายตำแหน่ง">⠿</span>
+    </div>
   </div>
 
   <!-- Splash ระหว่างโหลดแอปครั้งแรก -->
@@ -1247,6 +1335,11 @@
         const el = document.getElementById(ids[k]);
         if (el) el.classList.toggle("is-current", k === activeKey);
       });
+      const toggleBtn = document.getElementById("btnDockToggle");
+      if (toggleBtn) {
+        const isInnerActive = (activeKey === "order" || activeKey === "hub" || activeKey === "express" || activeKey === "catalog");
+        toggleBtn.classList.toggle("has-active-child", isInnerActive);
+      }
     }
 
     // 🚀 ชอร์ตคัตบันทึกเข้าพบลูกค้า (เฉพาะผู้แทนเขต — ไวปรี๊ด!)
@@ -1694,42 +1787,162 @@
     });
 
     // =========================================================================
-    // 4.5 DRAGGABLE FLOATING DOCK (ลากย้ายปุ่มลอยอิสระ + จำตำแหน่ง)
+    // 4.5 DRAGGABLE + COLLAPSIBLE FLOATING DOCK (จิ้มขยาย/จิ้มหด ไม่ออโต้ + กางหลบขอบจออัตโนมัติ)
     // =========================================================================
-    (function initDraggableDock() {
-      const POS_KEY = "premed_office_dock_pos_v1";
+    (function initDraggableCollapsibleDock() {
+      const POS_KEY = "premed_office_dock_pos_v2";
+      const LEGACY_POS_KEY = "premed_office_dock_pos_v1";
+      const EXP_KEY = "premed_office_dock_expanded_v1";
+
+      const extraWrap = document.getElementById("dockExtraMenus");
+      const toggleBtn = document.getElementById("btnDockToggle");
+
       let dragging = false, moved = false;
       let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+      let dockSide = "right"; // "right" -> กางออกทางซ้าย | "left" -> กางออกทางขวา
+      let dockExpanded = false;
 
-      function clampDock(leftPx, topPx) {
+      function setDockSideClass_(side) {
+        dockSide = (side === "left") ? "left" : "right";
+        floatingDock.classList.toggle("dock-side-left", dockSide === "left");
+        floatingDock.classList.toggle("dock-side-right", dockSide === "right");
+      }
+
+      function applyDockExpandedUI_(expanded, savePref) {
+        dockExpanded = !!expanded;
+        floatingDock.classList.toggle("is-expanded", dockExpanded);
+        if (extraWrap) extraWrap.setAttribute("aria-hidden", dockExpanded ? "false" : "true");
+        if (toggleBtn) toggleBtn.setAttribute("aria-expanded", dockExpanded ? "true" : "false");
+        if (savePref) {
+          try { localStorage.setItem(EXP_KEY, dockExpanded ? "1" : "0"); } catch (e) {}
+        }
+      }
+
+      function clampCurrentAnchor_() {
         const vw = window.innerWidth || 375;
         const vh = window.innerHeight || 667;
         const rect = floatingDock.getBoundingClientRect();
-        const w = rect.width > 20 ? rect.width : 270;
-        const h = rect.height > 20 ? rect.height : 38;
-        return {
-          left: Math.min(Math.max(8, leftPx), Math.max(8, vw - w - 8)),
-          top:  Math.min(Math.max(8, topPx),  Math.max(8, vh - h - 8))
-        };
+        if (rect.width < 10 || rect.height < 10) return;
+
+        // คุมขอบบน-ล่าง เฉพาะกรณีที่ถูกตั้งค่า top ไว้แล้ว
+        if (floatingDock.style.top && floatingDock.style.top !== "auto") {
+          const curTop = parseFloat(floatingDock.style.top);
+          if (!isNaN(curTop)) {
+            const safeTop = Math.min(Math.max(8, curTop), Math.max(8, vh - rect.height - 8));
+            floatingDock.style.top = Math.round(safeTop) + "px";
+          }
+        }
+
+        // คุมขอบซ้าย-ขวา ตามฝั่งที่ยึดไว้ เพื่อไม่ให้กางแล้วทะลุขอบจอ
+        if (dockSide === "right") {
+          const curRight = (floatingDock.style.right && floatingDock.style.right !== "auto")
+            ? parseFloat(floatingDock.style.right)
+            : (vw - rect.right);
+          const maxRight = Math.max(8, vw - rect.width - 8);
+          const safeRight = Math.min(Math.max(8, isNaN(curRight) ? 10 : curRight), maxRight);
+          floatingDock.style.right = Math.round(safeRight) + "px";
+          floatingDock.style.left = "auto";
+        } else {
+          const curLeft = (floatingDock.style.left && floatingDock.style.left !== "auto")
+            ? parseFloat(floatingDock.style.left)
+            : rect.left;
+          const maxLeft = Math.max(8, vw - rect.width - 8);
+          const safeLeft = Math.min(Math.max(8, isNaN(curLeft) ? 10 : curLeft), maxLeft);
+          floatingDock.style.left = Math.round(safeLeft) + "px";
+          floatingDock.style.right = "auto";
+        }
       }
 
-      function applyPos(leftPx, topPx) {
-        const c = clampDock(leftPx, topPx);
-        floatingDock.style.left = c.left + "px";
-        floatingDock.style.top = c.top + "px";
+      // ปุ่มจิ้มขยาย/จิ้มหด (Manual 100% — ไม่หดเองอัตโนมัติ)
+      window.toggleOfficeDockMenus = function() {
+        applyDockExpandedUI_(!dockExpanded, true);
+        setTimeout(clampCurrentAnchor_, 40);
+        setTimeout(clampCurrentAnchor_, 250);
+      };
+
+      function applyDragPos_(leftPx, topPx) {
+        const vw = window.innerWidth || 375;
+        const vh = window.innerHeight || 667;
+        const rect = floatingDock.getBoundingClientRect();
+        const w = rect.width > 20 ? rect.width : 165;
+        const h = rect.height > 20 ? rect.height : 38;
+        const safeLeft = Math.min(Math.max(8, leftPx), Math.max(8, vw - w - 8));
+        const safeTop = Math.min(Math.max(8, topPx), Math.max(8, vh - h - 8));
+        floatingDock.style.left = Math.round(safeLeft) + "px";
+        floatingDock.style.top = Math.round(safeTop) + "px";
         floatingDock.style.right = "auto";
         floatingDock.style.bottom = "auto";
       }
 
-      function restorePos() {
+      function anchorAndSavePos_() {
+        const vw = window.innerWidth || 375;
+        const vh = window.innerHeight || 667;
+        const rect = floatingDock.getBoundingClientRect();
+        const centerX = rect.left + (rect.width / 2);
+        const side = (centerX < vw / 2) ? "left" : "right";
+        setDockSideClass_(side);
+
+        const safeTop = Math.round(Math.min(Math.max(8, rect.top), Math.max(8, vh - rect.height - 8)));
+        floatingDock.style.top = safeTop + "px";
+        floatingDock.style.bottom = "auto";
+
+        let offsetX = 10;
+        if (side === "right") {
+          offsetX = Math.round(Math.min(Math.max(8, vw - rect.right), Math.max(8, vw - rect.width - 8)));
+          floatingDock.style.right = offsetX + "px";
+          floatingDock.style.left = "auto";
+        } else {
+          offsetX = Math.round(Math.min(Math.max(8, rect.left), Math.max(8, vw - rect.width - 8)));
+          floatingDock.style.left = offsetX + "px";
+          floatingDock.style.right = "auto";
+        }
+
         try {
-          const raw = localStorage.getItem(POS_KEY);
-          if (!raw) return;
-          const pos = JSON.parse(raw);
-          if (typeof pos.left === "number" && typeof pos.top === "number") {
-            applyPos(pos.left, pos.top);
+          localStorage.setItem(POS_KEY, JSON.stringify({ side: side, offsetX: offsetX, top: safeTop }));
+        } catch (e) {}
+      }
+
+      function restoreDockState_() {
+        // คืนสถานะขยาย/หดล่าสุด (ค่าเริ่มต้น = หดไว้ก่อน เหลือ Home + HERE)
+        try {
+          applyDockExpandedUI_(localStorage.getItem(EXP_KEY) === "1", false);
+        } catch (e) {
+          applyDockExpandedUI_(false, false);
+        }
+
+        try {
+          const rawV2 = localStorage.getItem(POS_KEY);
+          if (rawV2) {
+            const p = JSON.parse(rawV2);
+            if (p && (p.side === "left" || p.side === "right") && typeof p.offsetX === "number" && typeof p.top === "number") {
+              setDockSideClass_(p.side);
+              floatingDock.style.top = Math.round(p.top) + "px";
+              floatingDock.style.bottom = "auto";
+              if (p.side === "right") {
+                floatingDock.style.right = Math.round(p.offsetX) + "px";
+                floatingDock.style.left = "auto";
+              } else {
+                floatingDock.style.left = Math.round(p.offsetX) + "px";
+                floatingDock.style.right = "auto";
+              }
+              setTimeout(clampCurrentAnchor_, 60);
+              return;
+            }
+          }
+
+          // รองรับตำแหน่งเก่า (v1) อัตโนมัติ
+          const rawV1 = localStorage.getItem(LEGACY_POS_KEY);
+          if (rawV1) {
+            const p1 = JSON.parse(rawV1);
+            if (p1 && typeof p1.left === "number" && typeof p1.top === "number") {
+              applyDragPos_(p1.left, p1.top);
+              setTimeout(anchorAndSavePos_, 60);
+              return;
+            }
           }
         } catch (e) {}
+
+        setDockSideClass_("right");
       }
 
       function onStart(clientX, clientY) {
@@ -1748,7 +1961,7 @@
         const dx = clientX - startX;
         const dy = clientY - startY;
         if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
-        if (moved) applyPos(origLeft + dx, origTop + dy);
+        if (moved) applyDragPos_(origLeft + dx, origTop + dy);
       }
 
       function onEnd() {
@@ -1756,10 +1969,7 @@
         dragging = false;
         floatingDock.classList.remove("is-dragging");
         if (moved) {
-          const rect = floatingDock.getBoundingClientRect();
-          try {
-            localStorage.setItem(POS_KEY, JSON.stringify({ left: Math.round(rect.left), top: Math.round(rect.top) }));
-          } catch (e) {}
+          anchorAndSavePos_();
           floatingDock.dataset.justDragged = "1";
           setTimeout(function() { delete floatingDock.dataset.justDragged; }, 180);
         }
@@ -1807,13 +2017,10 @@
       }, { passive: true });
 
       window.addEventListener("resize", function() {
-        if (floatingDock.style.left && floatingDock.style.left !== "auto") {
-          const rect = floatingDock.getBoundingClientRect();
-          applyPos(rect.left, rect.top);
-        }
+        clampCurrentAnchor_();
       });
 
-      restorePos();
+      restoreDockState_();
     })();
 
     // =========================================================================

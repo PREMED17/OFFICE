@@ -220,6 +220,15 @@
     }
     .app-card.card-catalog:hover { border-color: #c4b5fd; border-left-color: var(--purple); }
 
+    .app-card.card-visit {
+      border-left: 5px solid #0d9488;
+      background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
+    }
+    .app-card.card-visit:hover { border-color: #5eead4; border-left-color: #0d9488; }
+    .card-visit .card-icon { background: #ccfbf1; color: #0f766e; }
+    .tag-teal { background: #ccfbf1; color: #115e59; }
+    .rep-only-hidden { display: none !important; }
+
     .card-icon {
       width: 58px;
       height: 58px;
@@ -400,6 +409,7 @@
     .dock-btn.dock-hub     { background: rgba(15, 157, 88, 0.85); font-size: 10px; padding: 0 6px; }
     .dock-btn.dock-express { background: rgba(217, 119, 6, 0.85); }
     .dock-btn.dock-catalog { background: rgba(124, 58, 237, 0.88); }
+    .dock-btn.dock-visit   { background: rgba(13, 148, 136, 0.92); }
     .dock-btn.is-current   {
       background: #fbbc04;
       color: #0f172a;
@@ -611,7 +621,7 @@
       .office-hero { padding: 28px 30px; }
       .hero-logo { width: 64px; height: 64px; }
       .hero-title { font-size: 25px; }
-      .apps-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+      .apps-grid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
       .app-card {
         flex-direction: column;
         align-items: flex-start;
@@ -699,10 +709,23 @@
           </div>
           <div class="card-arrow">›</div>
         </button>
+
+        <!-- 5. บันทึกเข้าพบลูกค้า (ชอร์ตคัตเฉพาะผู้แทนเขต — ซ่อนอัตโนมัติสำหรับ Super User) -->
+        <button type="button" id="cardVisitShortcut" class="app-card card-visit" onclick="openVisitShortcut()">
+          <div class="card-icon">📍</div>
+          <div class="card-body">
+            <div class="card-top-line">
+              <span class="card-title">บันทึกเข้าพบลูกค้า</span>
+              <span class="card-tag tag-teal">ชอร์ตคัตผู้แทน</span>
+            </div>
+            <div class="card-desc">เช็กอินเข้าพบลูกค้า + ถ่ายรูปหน้างานทันที ดึงสิทธิ์ล็อกอินจาก Dashboard อัตโนมัติไม่ต้องกรอกรหัสซ้ำ</div>
+          </div>
+          <div class="card-arrow">›</div>
+        </button>
       </section>
 
       <footer class="launcher-footer">
-        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.7 GPS Guard)</div>
+        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.8 Fast Visit Shortcut)</div>
         <div>รองรับการปักหมุดหน้าจอโฮม (Chrome / Safari)</div>
       </footer>
     </div>
@@ -753,6 +776,7 @@
     <button type="button" id="btnDockHub" class="dock-btn dock-hub" onclick="openApp('hub')" title="HUB">HUB</button>
     <button type="button" id="btnDockExpress" class="dock-btn dock-express" onclick="openApp('express')" title="ออเดอร์ด่วน">⚡</button>
     <button type="button" id="btnDockCatalog" class="dock-btn dock-catalog" onclick="openApp('catalog')" title="แคตตาล็อกยา">📖</button>
+    <button type="button" id="btnDockVisit" class="dock-btn dock-visit" onclick="openVisitShortcut()" title="ชอร์ตคัตบันทึกเข้าพบลูกค้า (เฉพาะผู้แทน)">📍</button>
   </div>
 
   <!-- Splash ระหว่างโหลดแอปครั้งแรก -->
@@ -865,6 +889,9 @@
 
     const LS_LAST_APP = "premed_office_last_app_v1";
     const LS_PORTAL_USER = "premed_office_user_v1";
+    const LS_PORTAL_IS_SUPER = "premed_office_is_super_v1";
+    const SUPER_USER_CODES = ["POR", "TUM", "ORDER"];
+    let pendingVisitShortcut = false;
 
     const launcher     = document.getElementById("officeLauncher");
     const workspace    = document.getElementById("appWorkspace");
@@ -1068,7 +1095,8 @@
         if (gpsPolicyState.pendingAppKey) {
           const nextApp = gpsPolicyState.pendingAppKey;
           gpsPolicyState.pendingAppKey = null;
-          openAppInternal_(nextApp);
+          if (nextApp === "visit") openVisitShortcutInternal_();
+          else openAppInternal_(nextApp);
         }
         return;
       }
@@ -1078,7 +1106,8 @@
       if (ok && gpsPolicyState.pendingAppKey) {
         const nextApp = gpsPolicyState.pendingAppKey;
         gpsPolicyState.pendingAppKey = null;
-        openAppInternal_(nextApp);
+        if (nextApp === "visit") openVisitShortcutInternal_();
+        else openAppInternal_(nextApp);
       }
     }
 
@@ -1146,18 +1175,112 @@
       return fwd ? (base + (base.indexOf("?") !== -1 ? "&" + fwd.substring(1) : fwd)) : base;
     }
 
+    function isPortalSuperUser_() {
+      try {
+        const u = (localStorage.getItem(LS_PORTAL_USER) || "").trim().toUpperCase();
+        if (u && SUPER_USER_CODES.indexOf(u) !== -1) return true;
+        return localStorage.getItem(LS_PORTAL_IS_SUPER) === "1";
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function applyRepOnlyVisibility_() {
+      const isSuper = isPortalSuperUser_();
+      const visitCard = document.getElementById("cardVisitShortcut");
+      const visitDock = document.getElementById("btnDockVisit");
+      if (visitCard) visitCard.classList.toggle("rep-only-hidden", isSuper);
+      if (visitDock) visitDock.classList.toggle("rep-only-hidden", isSuper);
+
+      const badge = document.getElementById("deviceModeBadge");
+      try {
+        const u = (localStorage.getItem(LS_PORTAL_USER) || "").trim().toUpperCase();
+        if (badge && u && u !== "PORTAL_GUEST") {
+          badge.textContent = (isSuper ? "👑 " : "👤 ") + u;
+        }
+      } catch (e) {}
+    }
+
     function syncDockActiveState_(activeKey) {
       const ids = {
         office:  "btnDockHome",
         order:   "btnDockOrder",
         hub:     "btnDockHub",
         express: "btnDockExpress",
-        catalog: "btnDockCatalog"
+        catalog: "btnDockCatalog",
+        visit:   "btnDockVisit"
       };
       Object.keys(ids).forEach(function(k) {
         const el = document.getElementById(ids[k]);
         if (el) el.classList.toggle("is-current", k === activeKey);
       });
+    }
+
+    // 🚀 ชอร์ตคัตบันทึกเข้าพบลูกค้า (เฉพาะผู้แทนเขต — ไวปรี๊ด!)
+    //    • ถ้าโหลด DASHBOARD ORDER ไว้แล้ว -> สลับจอและยิงเปิดฟอร์มเช็กอินทันทีใน ~0.1 วิ (ไม่ต้องโหลดหน้าใหม่)
+    //    • ถ้ายังไม่เคยโหลด -> เปิด DASHBOARD ORDER ด้วย ?mode=visit เพื่อข้ามหน้า Dashboard & ป๊อปอัปสรุป 30 วิ
+    async function openVisitShortcut() {
+      if (isPortalSuperUser_()) {
+        openApp("order");
+        return;
+      }
+
+      const required = await fetchGpsPolicy(false);
+      if (required) {
+        gpsPolicyState.pendingAppKey = "visit";
+        const ok = await verifyStrictGps("VISIT", "ENTER", true);
+        if (!ok) return;
+        gpsPolicyState.pendingAppKey = null;
+      }
+
+      openVisitShortcutInternal_();
+    }
+
+    function openVisitShortcutInternal_() {
+      currentApp = "order";
+      try { localStorage.setItem(LS_LAST_APP, "visit"); } catch (e) {}
+
+      launcher.classList.add("hidden-view");
+      launcher.style.display = "none";
+      workspace.classList.add("active");
+      workspace.style.display = "block";
+      [frameOrder, frameHub, frameExpress, frameCatalog].forEach(function(fr) {
+        if (!fr) return;
+        const isTarget = (fr === frameOrder);
+        fr.classList.toggle("active", isTarget);
+        fr.style.display = isTarget ? "block" : "none";
+      });
+
+      syncDockActiveState_("visit");
+      floatingDock.classList.add("show");
+      document.title = "📍 บันทึกเข้าพบลูกค้า • PREMED OFFICE";
+
+      // กรณี 1: frameOrder โหลดพร้อมอยู่แล้ว -> ยิงคำสั่งเปิดฟอร์มเช็กอินทันที (~0.1 วิ!)
+      if (loadedFrames.order && frameOrder.contentWindow) {
+        pendingVisitShortcut = false;
+        hideSplash();
+        try { frameOrder.focus(); } catch (e) {}
+        try {
+          frameOrder.contentWindow.postMessage({ type: "PREMED_SHORTCUT_VISIT_OPEN" }, "*");
+        } catch (e) {}
+        return;
+      }
+
+      // กรณี 2: frameOrder ยังไม่โหลด (เปิดครั้งแรก) -> โหลดตรงเข้า ?mode=visit เลย!
+      pendingVisitShortcut = true;
+      splash.style.display = "";
+      showSplash("📍 บันทึกเข้าพบลูกค้า", "กำลังดึงสิทธิ์ล็อกอินจาก Dashboard และเปิดฟอร์มเช็กอิน...");
+
+      frameOrder.onload = function() {
+        loadedFrames.order = true;
+        try { frameOrder.focus(); } catch (e) {}
+      };
+
+      if (!frameOrder.getAttribute("src")) {
+        const baseOrderUrl = getFinalAppUrl("order");
+        const sep = baseOrderUrl.indexOf("?") !== -1 ? "&" : "?";
+        frameOrder.src = baseOrderUrl + sep + "mode=visit";
+      }
     }
 
     // ฟังก์ชันหลักที่ปุ่มทั้ง 4 การ์ดและ Dock เรียก -> ตรวจ GPS ก่อนเข้าเสมอถ้า CONTROL!GPS = ON
@@ -1274,6 +1397,7 @@
         else if (last === "hub") el.textContent = "ล่าสุด: PREMED HUB";
         else if (last === "express") el.textContent = "ล่าสุด: ⚡ ออเดอร์ด่วน";
         else if (last === "catalog") el.textContent = "ล่าสุด: 📖 CATALOG ยา";
+        else if (last === "visit") el.textContent = "ล่าสุด: 📍 บันทึกเข้าพบลูกค้า";
       } catch (e) {}
     }
 
@@ -1441,18 +1565,49 @@
     window.addEventListener("message", function(event) {
       if (!event.data) return;
 
-      // รับชื่อเขต/ผู้แทนจาก iframe (DASHBOARD_ORDER_AI / Express) เพื่อใช้บันทึก Log ให้ตรงตัว
-      if (event.data.type === "PREMED_USER_SYNC" && event.data.user) {
+      // รับชื่อเขต/ผู้แทน + สิทธิ์ Super User จาก iframe (DASHBOARD_ORDER_AI / Express)
+      if (event.data.type === "PREMED_USER_SYNC") {
         try {
-          const cleanU = String(event.data.user).trim().toUpperCase();
+          const cleanU = String(event.data.user || "").trim().toUpperCase();
           if (cleanU && cleanU !== "-") {
+            const isSuper = (event.data.isSuper === true) || (SUPER_USER_CODES.indexOf(cleanU) !== -1);
             localStorage.setItem(LS_PORTAL_USER, cleanU);
-            // บันทึก Log ผูกชื่อเขตทันที 1 ครั้งถ้ามีพิกัดล่าสุดอยู่และโหมด GPS เปิดอยู่
+            localStorage.setItem(LS_PORTAL_IS_SUPER, isSuper ? "1" : "0");
+            applyRepOnlyVisibility_();
             if (gpsPolicyState.required && gpsPolicyState.lastPos) {
               sendPortalGpsLog(currentApp || "ORDER", "LOGIN_SYNC", gpsPolicyState.lastPos);
             }
+          } else {
+            // ออกจากระบบ -> เคลียร์สิทธิ์บนหน้า Portal
+            localStorage.removeItem(LS_PORTAL_USER);
+            localStorage.removeItem(LS_PORTAL_IS_SUPER);
+            applyRepOnlyVisibility_();
+            updateDeviceBadge();
           }
         } catch (e) {}
+        return;
+      }
+
+      // เมื่อ DASHBOARD_ORDER_AI ล็อกอินพร้อมใช้งานแล้ว -> ปิด Splash ทันที (และถ้ามีคิว Visit Shortcut ให้ยิงเปิดทันที)
+      if (event.data.type === "PREMED_ORDER_READY") {
+        loadedFrames.order = true;
+        hideSplash();
+        if (pendingVisitShortcut) {
+          pendingVisitShortcut = false;
+          const srcNow = frameOrder.getAttribute("src") || "";
+          if (srcNow.indexOf("mode=visit") === -1 && frameOrder.contentWindow) {
+            try {
+              frameOrder.contentWindow.postMessage({ type: "PREMED_SHORTCUT_VISIT_OPEN" }, "*");
+            } catch (e) {}
+          }
+        }
+        return;
+      }
+
+      // เมื่อ DASHBOARD_ORDER_AI ตรวจแล้วว่ายังไม่เคยล็อกอิน -> ปิด Splash ทันทีเพื่อให้ผู้แทนกรอกรหัสผ่าน
+      if (event.data.type === "PREMED_ORDER_NEED_LOGIN") {
+        loadedFrames.order = true;
+        hideSplash();
         return;
       }
 
@@ -1609,6 +1764,7 @@
     // =========================================================================
     window.addEventListener("resize", updateDeviceBadge);
     updateDeviceBadge();
+    applyRepOnlyVisibility_();
     updateLastUsedHint();
     syncDockActiveState_("office");
     floatingDock.classList.add("show");
@@ -1641,7 +1797,10 @@
     try {
       const bootParams = new URLSearchParams(window.location.search);
       const directApp = (bootParams.get("app") || "").toLowerCase();
-      if (directApp === "order" || directApp === "hub" || directApp === "express" || directApp === "catalog") {
+      if (directApp === "visit") {
+        bootedDirect = true;
+        openVisitShortcut();
+      } else if (directApp === "order" || directApp === "hub" || directApp === "express" || directApp === "catalog") {
         bootedDirect = true;
         openApp(directApp);
       }

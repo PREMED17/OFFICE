@@ -225,7 +225,8 @@
       background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
     }
     .app-card.card-visit:hover { border-color: #5eead4; border-left-color: #0d9488; }
-    .card-visit .card-icon { background: #ccfbf1; color: #0f766e; }
+    .card-visit .card-icon { background: #ccfbf1; color: #0f766e; padding: 4px; }
+    .card-visit .card-icon svg { width: 100%; height: 100%; display: block; }
     .tag-teal { background: #ccfbf1; color: #115e59; }
     .rep-only-hidden { display: none !important; }
 
@@ -409,7 +410,23 @@
     .dock-btn.dock-hub     { background: rgba(15, 157, 88, 0.85); font-size: 10px; padding: 0 6px; }
     .dock-btn.dock-express { background: rgba(217, 119, 6, 0.85); }
     .dock-btn.dock-catalog { background: rgba(124, 58, 237, 0.88); }
-    .dock-btn.dock-visit   { background: rgba(13, 148, 136, 0.92); }
+    .dock-btn.dock-visit   {
+      background: rgba(13, 148, 136, 0.94);
+      padding: 0 8px;
+      gap: 3px;
+    }
+    .dock-btn.dock-visit svg {
+      width: 15px;
+      height: 15px;
+      display: block;
+      flex-shrink: 0;
+    }
+    .dock-btn.dock-visit .dock-visit-label {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      line-height: 1;
+    }
     .dock-btn.is-current   {
       background: #fbbc04;
       color: #0f172a;
@@ -712,7 +729,15 @@
 
         <!-- 5. บันทึกเข้าพบลูกค้า (ชอร์ตคัตเฉพาะผู้แทนเขต — ซ่อนอัตโนมัติสำหรับ Super User) -->
         <button type="button" id="cardVisitShortcut" class="app-card card-visit" onclick="openVisitShortcut()">
-          <div class="card-icon">📍</div>
+          <div class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 64 64" role="img" aria-label="I'm Here Check-in">
+              <ellipse cx="32" cy="52" rx="18" ry="6" fill="#99f6e4" stroke="#0d9488" stroke-width="2.5"/>
+              <circle cx="32" cy="18" r="5.5" fill="#0f766e"/>
+              <path d="M23 28c0-2.5 2-4.5 4.5-4.5h9c2.5 0 4.5 2 4.5 4.5v9h-3.5v13h-3.8v-9h-3.4v9h-3.8V37H23v-9z" fill="#0f766e"/>
+              <rect x="37" y="5" width="24" height="14" rx="7" fill="#f59e0b"/>
+              <text x="49" y="14.6" text-anchor="middle" fill="#ffffff" font-family="Kanit, Montserrat, sans-serif" font-size="7.2" font-weight="800">HERE!</text>
+            </svg>
+          </div>
           <div class="card-body">
             <div class="card-top-line">
               <span class="card-title">บันทึกเข้าพบลูกค้า</span>
@@ -725,7 +750,7 @@
       </section>
 
       <footer class="launcher-footer">
-        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.8 Fast Visit Shortcut)</div>
+        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v2.8.1 HERE Check-in Icon)</div>
         <div>รองรับการปักหมุดหน้าจอโฮม (Chrome / Safari)</div>
       </footer>
     </div>
@@ -776,7 +801,14 @@
     <button type="button" id="btnDockHub" class="dock-btn dock-hub" onclick="openApp('hub')" title="HUB">HUB</button>
     <button type="button" id="btnDockExpress" class="dock-btn dock-express" onclick="openApp('express')" title="ออเดอร์ด่วน">⚡</button>
     <button type="button" id="btnDockCatalog" class="dock-btn dock-catalog" onclick="openApp('catalog')" title="แคตตาล็อกยา">📖</button>
-    <button type="button" id="btnDockVisit" class="dock-btn dock-visit" onclick="openVisitShortcut()" title="ชอร์ตคัตบันทึกเข้าพบลูกค้า (เฉพาะผู้แทน)">📍</button>
+    <button type="button" id="btnDockVisit" class="dock-btn dock-visit" onclick="openVisitShortcut()" title="เช็กอิน / บันทึกเข้าพบลูกค้า (เฉพาะผู้แทน)" aria-label="เช็กอิน บันทึกเข้าพบลูกค้า">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <circle cx="12" cy="5.2" r="2.4"/>
+        <path d="M15.8 9.8c-.4-.5-1-.8-1.7-.8H9.9c-.7 0-1.3.3-1.7.8L6.5 12l1.4 1.1 1.4-1.7v5.4h1.9v-3h1.6v3h1.9v-5.4l1.4 1.7 1.4-1.1-1.7-2.2z"/>
+        <ellipse cx="12" cy="19.8" rx="6.5" ry="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      </svg>
+      <span class="dock-visit-label">HERE</span>
+    </button>
   </div>
 
   <!-- Splash ระหว่างโหลดแอปครั้งแรก -->
@@ -1648,7 +1680,7 @@
         const vw = window.innerWidth || 375;
         const vh = window.innerHeight || 667;
         const rect = floatingDock.getBoundingClientRect();
-        const w = rect.width > 20 ? rect.width : 205;
+        const w = rect.width > 20 ? rect.width : 270;
         const h = rect.height > 20 ? rect.height : 38;
         return {
           left: Math.min(Math.max(8, leftPx), Math.max(8, vw - w - 8)),

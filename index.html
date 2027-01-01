@@ -877,7 +877,7 @@
       </section>
 
       <footer class="launcher-footer">
-        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v3.3 Soft Portal GPS Prompt + Strict App GPS Gate)</div>
+        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v3.4 1-Hour GPS Pass + Real-Time Visit GPS)</div>
         <div>รองรับการปักหมุดหน้าจอโฮม (Chrome / Safari)</div>
       </footer>
     </div>
@@ -1081,6 +1081,7 @@
     const LS_PORTAL_USER = "premed_office_user_v1";
     const LS_PORTAL_IS_SUPER = "premed_office_is_super_v1";
     const LS_GPS_EVER_GRANTED = "premed_gps_ever_granted_v1";
+    const LS_GPS_PASS_KEY     = "premed_gps_pass_1h_v1";
     const SUPER_USER_CODES = ["POR", "TUM", "ORDER"];
     let pendingVisitShortcut = false;
 
@@ -1129,8 +1130,9 @@
       heartbeatTimer: null
     };
 
-    const GPS_POLICY_TTL_MS = 60 * 1000;      // เช็กสถานะ ON/OFF ในชีต CONTROL ใหม่ทุก 60 วิ
-    const GPS_HEARTBEAT_MS  = 5 * 60 * 1000;  // เช็ก GPS + เก็บพิกัดซ้ำทุก 5 นาทีระหว่างเปิดใช้งาน
+    const GPS_POLICY_TTL_MS   = 60 * 1000;      // เช็กสถานะ ON/OFF ในชีต CONTROL ใหม่ทุก 60 วิ
+    const GPS_SESSION_PASS_MS = 60 * 60 * 1000; // ระยะทำการ 1 ชั่วโมงบนหน้า GitHub (เปิด GPS ผ่าน 1 ครั้ง ใช้ได้ทุกเมนู 1 ชม. ยกเว้น VISIT)
+    const GPS_HEARTBEAT_MS    = 5 * 60 * 1000;  // รอบตรวจสอบหมดอายุ 1 ชม. (จะจับ GPS ใหม่เฉพาะเมื่อครบ 1 ชม. เท่านั้น)
 
     function getPortalUserLabel() {
       try {
@@ -1173,6 +1175,79 @@
     }
 
     const _portalLogDedupMap_ = {};
+
+    // =========================================================================
+    // ⏱️ 1-HOUR GPS SESSION PASS (ยืนยัน GPS 1 ครั้ง ใช้ข้ามทุกเมนูใน GitHub ได้ 1 ชม. ยกเว้น VISIT)
+    // =========================================================================
+    function getValidGpsPass_() {
+      const now = Date.now();
+      try {
+        const raw = localStorage.getItem(LS_GPS_PASS_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p.ts === "number" && (now - p.ts) >= 0 && (now - p.ts) < GPS_SESSION_PASS_MS && typeof p.lat === "number" && typeof p.lng === "number") {
+            return p;
+          }
+        }
+      } catch (e) {}
+
+      // Fallback จาก RAM กรณี localStorage ถูกจำกัด
+      if (gpsPolicyState.lastPos && gpsPolicyState.lastPos.coords && gpsPolicyState.lastPosAt && (now - gpsPolicyState.lastPosAt) < GPS_SESSION_PASS_MS) {
+        return {
+          ts: gpsPolicyState.lastPosAt,
+          lat: gpsPolicyState.lastPos.coords.latitude,
+          lng: gpsPolicyState.lastPos.coords.longitude,
+          accuracy: Math.round(gpsPolicyState.lastPos.coords.accuracy || 0),
+          loggedUser: getPortalUserLabel()
+        };
+      }
+      return null;
+    }
+
+    function hasActiveGpsPass_() {
+      return !!getValidGpsPass_();
+    }
+
+    function saveGpsPass_(pos, loggedUserOpt) {
+      if (!pos || !pos.coords) return;
+      const now = Date.now();
+      const rec = {
+        ts: now,
+        lat: Number(pos.coords.latitude),
+        lng: Number(pos.coords.longitude),
+        accuracy: Math.round(pos.coords.accuracy || 0),
+        loggedUser: loggedUserOpt ? String(loggedUserOpt).trim().toUpperCase() : getPortalUserLabel()
+      };
+      try {
+        localStorage.setItem(LS_GPS_PASS_KEY, JSON.stringify(rec));
+      } catch (e) {}
+    }
+
+    function updateGpsPassLoggedUser_(cleanUser) {
+      try {
+        const p = getValidGpsPass_();
+        if (!p) return;
+        p.loggedUser = String(cleanUser || "").trim().toUpperCase();
+        localStorage.setItem(LS_GPS_PASS_KEY, JSON.stringify(p));
+      } catch (e) {}
+    }
+
+    function clearGpsPass_() {
+      gpsPolicyState.lastPos = null;
+      gpsPolicyState.lastPosAt = 0;
+      try { localStorage.removeItem(LS_GPS_PASS_KEY); } catch (e) {}
+    }
+
+    function buildPosFromPass_(passObj) {
+      if (!passObj || typeof passObj.lat !== "number" || typeof passObj.lng !== "number") return null;
+      return {
+        coords: {
+          latitude: passObj.lat,
+          longitude: passObj.lng,
+          accuracy: passObj.accuracy || 0
+        }
+      };
+    }
 
     let lastPortalSoftGpsErr_ = null;
     let portalSoftGpsPromptedOnce_ = false;
@@ -1289,6 +1364,7 @@
       if (pos && pos.coords) {
         gpsPolicyState.lastPos = pos;
         gpsPolicyState.lastPosAt = Date.now();
+        saveGpsPass_(pos);
         hidePortalSoftGpsUI_();
         try { localStorage.setItem(LS_GPS_EVER_GRANTED, "1"); } catch (e) {}
       }
@@ -1335,12 +1411,11 @@
     //    หาก promptOnFail = true (เช่นตอนเปิดหน้าแรก Portal) และยังไม่ได้เปิด GPS -> ร้องขอให้เปิดแบบไม่บังคับ (กดข้ามได้)
     function captureSilentPortalGpsAndLog_(moduleKey, eventName, opts) {
       const promptOnFail = !!(opts && opts.promptOnFail);
+      const forceFresh = !!(opts && opts.forceFresh);
       try {
-        // 1) ถ้ามีพิกัดสดใหม่ในแคชไม่เกิน 30 วินาที -> ใช้ส่ง Log ทันทีใน 0ms!
-        const freshAge = Date.now() - (gpsPolicyState.lastPosAt || 0);
-        if (gpsPolicyState.lastPos && gpsPolicyState.lastPos.coords && freshAge >= 0 && freshAge < 30000) {
-          markPortalGpsGranted_(gpsPolicyState.lastPos);
-          sendPortalGpsLog(moduleKey, eventName, gpsPolicyState.lastPos);
+        // 1) ถ้ายังมีสิทธิ์ GPS 1 ชั่วโมงอยู่ (และไม่ได้สั่งบังคับสดใหม่) -> ข้ามการจับ GPS และไม่ต้องยิง Log ซ้ำ!
+        if (!forceFresh && hasActiveGpsPass_()) {
+          hidePortalSoftGpsUI_();
           return;
         }
 
@@ -1526,43 +1601,34 @@
     }
 
     function startGpsWatchdog_() {
-      let lastHiddenAt = 0;
-      let lastSilentHeartbeatAt = Date.now();
-
-      // 1) ดักจับเมื่อสลับหน้าจอกลับมา
+      // 1) เมื่อสลับหน้าจอกลับมา: ถ้ายังไม่ครบ 1 ชั่วโมง -> ผ่านเลยไม่ตรวจซ้ำและไม่ยิง Log ซ้ำ
       document.addEventListener("visibilitychange", async function() {
-        if (document.visibilityState === "hidden") {
-          lastHiddenAt = Date.now();
-          return;
-        }
         if (document.visibilityState !== "visible") return;
         if (!currentApp || gpsPolicyState.isCheckingNow) return;
+        if (hasActiveGpsPass_()) return;
+
         const required = await fetchGpsPolicy(false);
         if (!required) {
           hideStrictGpsLock();
-          // แอบเก็บ Log ตอนสลับแอปกลับมาใช้งาน (ถ้าหายไปเกิน 2 นาที)
-          if (lastHiddenAt > 0 && (Date.now() - lastHiddenAt) > 120000) {
-            captureSilentPortalGpsAndLog_(currentApp, "RESUME");
-          }
+          captureSilentPortalGpsAndLog_(currentApp, "RESUME");
           return;
         }
         verifyStrictGps(currentApp, "RESUME", false);
       });
 
-      // 2) Heartbeat เช็กซ้ำและบันทึกพิกัด (ON = บังคับทุก 5 นาที / OFF = แอบเก็บเงียบๆ ทุก 10 นาที)
+      // 2) Heartbeat: ตรวจซ้ำเฉพาะเมื่อครบระยะทำการ 1 ชั่วโมงแล้วเท่านั้น (ภายใน 1 ชม. ไม่รบกวนและไม่ส่ง Log ถี่)
       if (gpsPolicyState.heartbeatTimer) clearInterval(gpsPolicyState.heartbeatTimer);
       gpsPolicyState.heartbeatTimer = setInterval(async function() {
         if (document.visibilityState !== "visible" || !currentApp || gpsPolicyState.isCheckingNow) return;
+        if (hasActiveGpsPass_()) return;
+
         const required = await fetchGpsPolicy(true);
         if (!required) {
           hideStrictGpsLock();
-          if ((Date.now() - lastSilentHeartbeatAt) >= 10 * 60 * 1000) {
-            lastSilentHeartbeatAt = Date.now();
-            captureSilentPortalGpsAndLog_(currentApp, "HEARTBEAT");
-          }
+          captureSilentPortalGpsAndLog_(currentApp, "HOURLY_CHECK");
           return;
         }
-        verifyStrictGps(currentApp, "HEARTBEAT", false);
+        verifyStrictGps(currentApp, "HOURLY_CHECK", false);
       }, GPS_HEARTBEAT_MS);
     }
 
@@ -1653,6 +1719,7 @@
     // 🚀 ชอร์ตคัตบันทึกเข้าพบลูกค้า (เฉพาะผู้แทนเขต — ไวปรี๊ด!)
     //    • ถ้าโหลด DASHBOARD ORDER ไว้แล้ว -> สลับจอและยิงเปิดฟอร์มเช็กอินทันทีใน ~0.1 วิ (ไม่ต้องโหลดหน้าใหม่)
     //    • ถ้ายังไม่เคยโหลด -> เปิด DASHBOARD ORDER ด้วย ?mode=visit เพื่อข้ามหน้า Dashboard & ป๊อปอัปสรุป 30 วิ
+    // 📍 ชอร์ตคัตบันทึกเข้าพบลูกค้า (VISIT): บังคับจับพิกัด GPS สดใหม่เสมอ ไม่ข้ามด้วยโควตา 1 ชม.!
     async function openVisitShortcut() {
       if (isPortalSuperUser_()) {
         openApp("order");
@@ -1660,14 +1727,20 @@
       }
       if (portalSoftModal) portalSoftModal.classList.remove("show");
 
+      // เช็กพิกัดสดใหม่เสมอสำหรับหน้า VISIT (หากเพิ่งจับภายใน 15 วิที่แล้วถือว่าสดใหม่ ใช้ผ่านได้ทันทีไม่ต้องหมุนซ้ำ)
+      const veryFreshAge = Date.now() - (gpsPolicyState.lastPosAt || 0);
+      const isVeryFresh = !!(gpsPolicyState.lastPos && gpsPolicyState.lastPos.coords && veryFreshAge >= 0 && veryFreshAge < 15000);
+
       const required = await fetchGpsPolicy(false);
       if (required) {
-        gpsPolicyState.pendingAppKey = "visit";
-        const ok = await verifyStrictGps("VISIT", "ENTER", true);
-        if (!ok) return;
-        gpsPolicyState.pendingAppKey = null;
-      } else {
-        captureSilentPortalGpsAndLog_("VISIT", "ENTER");
+        if (!isVeryFresh) {
+          gpsPolicyState.pendingAppKey = "visit";
+          const ok = await verifyStrictGps("VISIT", "ENTER", true);
+          if (!ok) return;
+          gpsPolicyState.pendingAppKey = null;
+        }
+      } else if (!isVeryFresh) {
+        captureSilentPortalGpsAndLog_("VISIT", "ENTER", { forceFresh: true });
       }
 
       openVisitShortcutInternal_();
@@ -1720,10 +1793,17 @@
       }
     }
 
-    // ฟังก์ชันหลักที่ปุ่มทั้ง 4 การ์ดและ Dock เรียก -> ตรวจ GPS ก่อนเข้าเสมอถ้า CONTROL!GPS = ON
+    // ฟังก์ชันหลักที่ปุ่มทั้ง 4 การ์ดและ Dock เรียก:
+    // • หากยืนยัน GPS ไปแล้วไม่เกิน 1 ชั่วโมง -> เข้าแอปทันที 0ms (ไม่ตรวจ GPS ซ้ำ ไม่ยิง Log ซ้ำ)
+    // • หากยังไม่เคยยืนยัน หรือเกิน 1 ชั่วโมงแล้ว -> บังคับตรวจ GPS 1 ครั้งเมื่อ CONTROL!GPS = ON แล้วจำสิทธิ์ไว้ 1 ชั่วโมง
     async function openApp(appKey) {
       if (!APP_META[appKey]) return;
       if (portalSoftModal) portalSoftModal.classList.remove("show");
+
+      if (hasActiveGpsPass_()) {
+        openAppInternal_(appKey);
+        return;
+      }
 
       const required = await fetchGpsPolicy(false);
       if (required) {
@@ -1952,9 +2032,9 @@
         return;
       }
 
-      // ⚡ ถ้าเพิ่งจับพิกัด GPS สดๆ ภายใน 30 วิที่ผ่านมา (เช่น ตอนกดปุ่มเข้าแอปหรือเพิ่งเช็กอินจุดก่อน) ส่งผ่านทันทีใน 0ms!
+      // 📍 โหมดบันทึกเข้าพบ (VISIT) ใน Apps Script: บังคับจับพิกัด GPS สดจริงเสมอ (ข้ามได้เฉพาะที่เพิ่งจับไม่เกิน 15 วิ)
       const freshAge = Date.now() - (gpsPolicyState.lastPosAt || 0);
-      if (gpsPolicyState.lastPos && gpsPolicyState.lastPos.coords && freshAge >= 0 && freshAge < 30000) {
+      if (gpsPolicyState.lastPos && gpsPolicyState.lastPos.coords && freshAge >= 0 && freshAge < 15000) {
         const p = gpsPolicyState.lastPos;
         sendPortalGpsLog(currentApp || "VISIT", "VISIT_CHECKIN", p);
         finishGpsModalAndReply({
@@ -2034,14 +2114,27 @@
             localStorage.setItem(LS_PORTAL_USER, cleanU);
             localStorage.setItem(LS_PORTAL_IS_SUPER, isSuper ? "1" : "0");
             applyRepOnlyVisibility_();
-            // แอบเก็บ Log ล็อกอิน + พิกัด GPS เสมอ (ไม่ว่าจะเปิดหรือปิด CONTROL!GPS)
-            captureSilentPortalGpsAndLog_(currentApp || "ORDER", "LOGIN_SYNC");
-          } else {
-            // ออกจากระบบ -> เก็บ Log LOGOUT ก่อนเคลียร์สิทธิ์บนหน้า Portal
-            const prevUser = getPortalUserLabel();
-            if (prevUser && prevUser !== "PORTAL_GUEST") {
-              sendPortalGpsLog(currentApp || "ORDER", "LOGOUT", gpsPolicyState.lastPos || null, prevUser);
+            // ตรวจโควตา 1 ชั่วโมง:
+            // - ถ้าเก็บ Log ของผู้ใช้คนนี้ไปแล้วภายใน 1 ชม. -> ข้ามเลย (ไม่เก็บซ้ำ)
+            // - ถ้าก่อนหน้านี้เก็บไว้ในชื่อ PORTAL_GUEST -> เก็บ LOGIN_SYNC พร้อมชื่อผู้ใช้จริง 1 ครั้งด้วยพิกัดเดิม (ไม่เรียก GPS ใหม่)
+            // - ถ้ายังไม่มีโควตา 1 ชม. -> จับ GPS + เก็บ Log 1 ครั้ง
+            const activePass = getValidGpsPass_();
+            if (activePass) {
+              if (activePass.loggedUser !== cleanU) {
+                updateGpsPassLoggedUser_(cleanU);
+                sendPortalGpsLog(currentApp || "ORDER", "LOGIN_SYNC", buildPosFromPass_(activePass), cleanU);
+              }
+            } else {
+              captureSilentPortalGpsAndLog_(currentApp || "ORDER", "LOGIN_SYNC");
             }
+          } else {
+            // ออกจากระบบ -> เก็บ Log LOGOUT แล้วล้างโควตา 1 ชม. เพื่อให้บัญชีใหม่จับ GPS ใหม่ได้ถูกต้อง
+            const prevUser = getPortalUserLabel();
+            const prevPass = getValidGpsPass_();
+            if (prevUser && prevUser !== "PORTAL_GUEST") {
+              sendPortalGpsLog(currentApp || "ORDER", "LOGOUT", gpsPolicyState.lastPos || buildPosFromPass_(prevPass), prevUser);
+            }
+            clearGpsPass_();
             localStorage.removeItem(LS_PORTAL_USER);
             localStorage.removeItem(LS_PORTAL_IS_SUPER);
             applyRepOnlyVisibility_();
@@ -2354,10 +2447,10 @@
     checkLineInAppBrowser();
     startGpsWatchdog_();
 
-    // อุ่นสถานะ GPS ON/OFF ล่วงหน้า + จับพิกัด GPS ส่ง Log ตอนเปิดหน้า Portal (ถ้ายังไม่เปิดจะร้องขอให้เปิดแบบไม่บังคับ)
+    // อุ่นสถานะ GPS ON/OFF ล่วงหน้า + ตรวจโควตา GPS 1 ชม. (ถ้ายังไม่เคยจับหรือเกิน 1 ชม. ค่อยจับ+เก็บ Log 1 ครั้ง)
     fetchGpsPolicy(true);
     setTimeout(function() {
-      if (!currentApp) {
+      if (!currentApp && !hasActiveGpsPass_()) {
         captureSilentPortalGpsAndLog_("PORTAL", "PORTAL_OPEN", { promptOnFail: true });
       }
     }, 150);

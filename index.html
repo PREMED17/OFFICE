@@ -877,7 +877,7 @@
       </section>
 
       <footer class="launcher-footer">
-        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v3.4 1-Hour GPS Pass + Real-Time Visit GPS)</div>
+        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v3.5 1-Hour GPS Pass Sync + Apps Script Bridge)</div>
         <div>รองรับการปักหมุดหน้าจอโฮม (Chrome / Safari)</div>
       </footer>
     </div>
@@ -2181,6 +2181,81 @@
         if (activeFr) {
           try { activeFr.focus(); } catch (e) {}
         }
+        return;
+      }
+
+      // 🔄 รับซิงก์สิทธิ์ GPS 1 ชม. จากหน้า Apps Script (กรณี Apps Script จับ GPS ผ่านเองหลังครบ 1 ชม.)
+      if (event.data.type === "PREMED_APP_GPS_PASS_SYNC") {
+        if (typeof event.data.lat === "number" && typeof event.data.lng === "number") {
+          const syncPos = {
+            coords: {
+              latitude: event.data.lat,
+              longitude: event.data.lng,
+              accuracy: event.data.accuracy || 0
+            }
+          };
+          markPortalGpsGranted_(syncPos);
+          if (event.data.user) updateGpsPassLoggedUser_(event.data.user);
+        }
+        return;
+      }
+
+      // 🛰️ สะพานให้ Apps Script ใน iframe ขอยืม GPS จากระดับบน (GitHub origin) เมื่อครบโควตา 1 ชม.
+      if (event.data.type === "PREMED_APP_REQUEST_GPS_1H") {
+        const appSrc = event.source;
+        const appReqId = event.data.reqId || Date.now();
+        const appUser = String(event.data.user || getPortalUserLabel()).trim().toUpperCase();
+        if (appSrc) {
+          try { appSrc.postMessage({ type: "PREMED_APP_GPS_1H_ACK", reqId: appReqId }, "*"); } catch (e) {}
+        }
+
+        const replyApp1H = function(ok, posObj, errCode) {
+          if (ok && posObj && posObj.coords) {
+            markPortalGpsGranted_(posObj);
+            if (appUser) updateGpsPassLoggedUser_(appUser);
+            if (appSrc) {
+              try {
+                appSrc.postMessage({
+                  type: "PREMED_APP_GPS_1H_RESULT",
+                  reqId: appReqId,
+                  ok: true,
+                  lat: Number(posObj.coords.latitude),
+                  lng: Number(posObj.coords.longitude),
+                  accuracy: Math.round(posObj.coords.accuracy || 0)
+                }, "*");
+              } catch (e) {}
+            }
+          } else if (appSrc) {
+            try {
+              appSrc.postMessage({
+                type: "PREMED_APP_GPS_1H_RESULT",
+                reqId: appReqId,
+                ok: false,
+                errCode: errCode || 2
+              }, "*");
+            } catch (e) {}
+          }
+        };
+
+        if (!navigator.geolocation) {
+          replyApp1H(false, null, 2);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          function(pos) { replyApp1H(true, pos, 0); },
+          function(err) {
+            if (err && err.code === 1) {
+              replyApp1H(false, null, 1);
+              return;
+            }
+            navigator.geolocation.getCurrentPosition(
+              function(pos2) { replyApp1H(true, pos2, 0); },
+              function(err2) { replyApp1H(false, null, (err2 && err2.code) || (err && err.code) || 2); },
+              { enableHighAccuracy: false, maximumAge: 60000, timeout: 4000 }
+            );
+          },
+          { enableHighAccuracy: true, maximumAge: 15000, timeout: 10000 }
+        );
         return;
       }
 

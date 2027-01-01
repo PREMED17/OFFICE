@@ -170,6 +170,43 @@
       color: var(--text-sub);
     }
 
+    /* แถบแจ้งเตือน GPS แบบไม่บังคับบนหน้าแรก PREMED OFFICE */
+    #portalGpsBanner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      color: #92400e;
+      font-size: 13px;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.08);
+    }
+    #portalGpsBanner.show { display: flex; }
+    .portal-gps-banner-text {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      line-height: 1.35;
+      min-width: 0;
+    }
+    .portal-gps-banner-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 12px;
+      background: #d97706;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .portal-gps-banner-btn:active { transform: scale(0.96); }
+
     /* App Cards Grid: Mobile 1-col (One-Thumb), Tablet 2x2, Desktop 4-col */
     .apps-grid {
       display: grid;
@@ -750,6 +787,15 @@
         <div class="hero-badge" id="deviceModeBadge">📱 พร้อมใช้งาน</div>
       </header>
 
+      <!-- แถบขอให้เปิด GPS บนหน้า Portal (ไม่บังคับ แต่จะบังคับเมื่อกดเข้าแอป Apps Script) -->
+      <div id="portalGpsBanner" role="status">
+        <div class="portal-gps-banner-text">
+          <span>📍</span>
+          <span id="portalGpsBannerText">ยังไม่ได้เปิด GPS (หน้านี้ยังไม่บังคับ แต่จะบังคับเปิดเมื่อเข้าใช้งานแอป)</span>
+        </div>
+        <button type="button" class="portal-gps-banner-btn" onclick="openPortalSoftGpsPromptFromBanner()">เปิด / ลองจับ GPS</button>
+      </div>
+
       <div class="section-hint">
         <span>เลือกเมนูที่ต้องการใช้งาน</span>
         <span id="lastUsedHint" style="font-size:12px; color:#64748b;"></span>
@@ -831,7 +877,7 @@
       </section>
 
       <footer class="launcher-footer">
-        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v3.1 Collapsible Dock + Silent GPS Log)</div>
+        <div>Premed Pharma Plus Co., Ltd. • One-Link Office Portal (v3.3 Soft Portal GPS Prompt + Strict App GPS Gate)</div>
         <div>รองรับการปักหมุดหน้าจอโฮม (Chrome / Safari)</div>
       </footer>
     </div>
@@ -932,19 +978,43 @@
     </div>
   </div>
 
-  <!-- ด่านบังคับเปิด GPS (Strict Lock — ทำงานเมื่อ CONTROL!GPS = ON ไม่มีปุ่มข้าม!) -->
+  <!-- หน้าต่างร้องขอให้เปิด GPS บนหน้า Portal (ไม่บังคับ สามารถกดปิดใช้งานหน้าแรกต่อได้) -->
+  <div id="portalSoftGpsModal" class="overlay-modal" onclick="if(event.target===this) dismissPortalSoftGpsModal()">
+    <div class="modal-card">
+      <div class="modal-icon warn">📍</div>
+      <div id="portalSoftGpsTitle" class="modal-title">แนะนำให้เปิด GPS ก่อนเข้าใช้งาน</div>
+      <div id="portalSoftGpsDesc" class="modal-desc">
+        ยังไม่พบสัญญาณ GPS จากอุปกรณ์ครับ สามารถเปิดไว้ล่วงหน้าได้เลย (หน้าแรกนี้ยังไม่บังคับ แต่จะบังคับเปิดเมื่อกดเข้าใช้งานแอป)
+      </div>
+      <div id="portalSoftGpsStatus" class="modal-status"></div>
+      <div id="portalSoftGpsGuide" class="modal-guide"></div>
+      <div class="btn-stack">
+        <button type="button" id="btnRetryPortalSoftGps" class="btn btn-primary" onclick="retryPortalSoftGps()">
+          🔄 เปิดแล้ว ลองจับ GPS อีกครั้ง
+        </button>
+        <button type="button" class="btn btn-ghost" onclick="dismissPortalSoftGpsModal()">
+          ข้ามไว้ก่อน (ยังไม่บังคับหน้านี้)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ด่านบังคับเปิด GPS (Strict Lock — บังคับเฉพาะตอนเข้าใช้งานหน้า Apps Script เท่านั้น!) -->
   <div id="strictGpsLockModal" class="overlay-modal">
     <div class="modal-card strict-card">
       <div class="modal-icon danger">📍</div>
-      <div id="strictGpsTitle" class="modal-title">กรุณาเปิด GPS ก่อนใช้งาน</div>
+      <div id="strictGpsTitle" class="modal-title">กรุณาเปิด GPS ก่อนเข้าใช้งานแอป</div>
       <div id="strictGpsDesc" class="modal-desc">
-        ระบบเปิดโหมดบังคับยืนยันตำแหน่ง (GPS = ON) กรุณาเปิด GPS และอนุญาตสิทธิ์เข้าถึงตำแหน่งเพื่อใช้งานต่อครับ
+        หน้าแอปนี้บังคับยืนยันตำแหน่ง (GPS = ON) กรุณาเปิด GPS และอนุญาตสิทธิ์เข้าถึงตำแหน่งเพื่อใช้งานต่อครับ
       </div>
       <div id="strictGpsStatus" class="modal-status"></div>
       <div id="strictGpsGuide" class="modal-guide"></div>
       <div class="btn-stack">
         <button type="button" id="btnRetryStrictGps" class="btn btn-primary" onclick="retryStrictGpsCheck()">
           🔄 เปิดแล้ว ตรวจสอบ GPS อีกครั้ง
+        </button>
+        <button type="button" class="btn btn-ghost" onclick="cancelStrictGpsToLauncher()">
+          🏠 กลับหน้า PREMED OFFICE
         </button>
       </div>
     </div>
@@ -1026,8 +1096,10 @@
     const splashSub    = document.getElementById("splashSub");
     const gpsLoader    = document.getElementById("gpsSilentLoader");
     const gpsLoaderTxt = document.getElementById("gpsSilentLoaderText");
-    const gpsModal     = document.getElementById("gpsModal");
-    const strictModal  = document.getElementById("strictGpsLockModal");
+    const gpsModal        = document.getElementById("gpsModal");
+    const portalSoftModal = document.getElementById("portalSoftGpsModal");
+    const portalGpsBanner = document.getElementById("portalGpsBanner");
+    const strictModal     = document.getElementById("strictGpsLockModal");
     const lineModal    = document.getElementById("lineModal");
     const expressModal = document.getElementById("expressModal");
 
@@ -1102,10 +1174,122 @@
 
     const _portalLogDedupMap_ = {};
 
+    let lastPortalSoftGpsErr_ = null;
+    let portalSoftGpsPromptedOnce_ = false;
+
+    function hidePortalSoftGpsUI_() {
+      if (portalSoftModal) portalSoftModal.classList.remove("show");
+      if (portalGpsBanner) portalGpsBanner.classList.remove("show");
+    }
+
+    function showPortalGpsBanner_(reasonShort) {
+      if (!portalGpsBanner) return;
+      const txtEl = document.getElementById("portalGpsBannerText");
+      if (txtEl) {
+        txtEl.textContent = reasonShort
+          ? (reasonShort + " — แนะนำให้เปิดล่วงหน้า (บังคับเมื่อเข้าแอป)")
+          : "ยังไม่ได้เปิด GPS (หน้านี้ยังไม่บังคับ แต่จะบังคับเปิดเมื่อเข้าใช้งานแอป)";
+      }
+      portalGpsBanner.classList.add("show");
+    }
+
+    function showPortalSoftGpsPrompt_(err, forceOpen) {
+      lastPortalSoftGpsErr_ = err || { code: 2 };
+      const reasonShort = (err && err.code === 1)
+        ? "ยังไม่ได้อนุญาตสิทธิ์ GPS"
+        : ((err && err.code === 3) ? "จับสัญญาณ GPS ไม่ทัน" : "GPS ของเครื่องยังไม่เปิด");
+
+      // แสดงแถบแจ้งเตือนแบบไม่บังคับบนหน้าแรกเสมอ
+      showPortalGpsBanner_(reasonShort);
+
+      // แสดงป๊อปอัปร้องขอให้เปิด GPS เฉพาะตอนยังอยู่หน้าแรก Portal (ไม่กวนตอนเข้าแอปหรือตอนติด LINE Modal)
+      if (!forceOpen) {
+        if (portalSoftGpsPromptedOnce_) return;
+        if (currentApp || gpsPolicyState.isStrictLocked || gpsPolicyState.isCheckingNow) return;
+        if (lineModal && lineModal.classList.contains("show")) return;
+      }
+      portalSoftGpsPromptedOnce_ = true;
+
+      const descEl  = document.getElementById("portalSoftGpsDesc");
+      const statEl  = document.getElementById("portalSoftGpsStatus");
+      const guideEl = document.getElementById("portalSoftGpsGuide");
+      const btnEl   = document.getElementById("btnRetryPortalSoftGps");
+
+      if (descEl) {
+        descEl.innerHTML = `<b style="color:#b45309;">${reasonShort}</b><br>แนะนำให้เปิด GPS ไว้ก่อนครับ (หน้าแรกนี้ยังไม่บังคับ แต่จะบังคับเปิดเมื่อกดเข้าใช้งานแอป)`;
+      }
+      if (guideEl) {
+        guideEl.innerHTML = buildGpsGuideHtml(lastPortalSoftGpsErr_);
+        guideEl.style.display = "block";
+      }
+      if (statEl) statEl.style.display = "none";
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = "🔄 เปิดแล้ว ลองจับ GPS อีกครั้ง";
+      }
+      if (portalSoftModal) portalSoftModal.classList.add("show");
+    }
+
+    function openPortalSoftGpsPromptFromBanner() {
+      showPortalSoftGpsPrompt_(lastPortalSoftGpsErr_ || { code: 2 }, true);
+    }
+
+    function dismissPortalSoftGpsModal() {
+      if (portalSoftModal) portalSoftModal.classList.remove("show");
+    }
+
+    function retryPortalSoftGps() {
+      const btnEl  = document.getElementById("btnRetryPortalSoftGps");
+      const statEl = document.getElementById("portalSoftGpsStatus");
+      if (!navigator.geolocation) {
+        showPortalSoftGpsPrompt_({ code: 2 }, true);
+        return;
+      }
+
+      if (btnEl) btnEl.disabled = true;
+      if (statEl) {
+        statEl.textContent = '🛰️ กำลังจับพิกัด GPS (หากมีกล่องขออนุญาตให้กด "อนุญาต")...';
+        statEl.style.display = "block";
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          if (btnEl) btnEl.disabled = false;
+          if (statEl) statEl.style.display = "none";
+          markPortalGpsGranted_(pos);
+          sendPortalGpsLog("PORTAL", "PORTAL_OPEN_RETRY", pos);
+        },
+        function(err) {
+          if (err && err.code === 1) {
+            sendPortalGpsLog("PORTAL", "PORTAL_OPEN_RETRY (DENIED)", null);
+            showPortalSoftGpsPrompt_(err, true);
+            return;
+          }
+          // ลองสำรองผ่าน Network/Wi-Fi อีก 4 วินาที
+          navigator.geolocation.getCurrentPosition(
+            function(pos2) {
+              if (btnEl) btnEl.disabled = false;
+              if (statEl) statEl.style.display = "none";
+              markPortalGpsGranted_(pos2);
+              sendPortalGpsLog("PORTAL", "PORTAL_OPEN_RETRY", pos2);
+            },
+            function(err2) {
+              const tag = (err2 && err2.code === 1) ? "DENIED" : ((err2 && err2.code === 2) ? "GPS_OFF" : "TIMEOUT");
+              sendPortalGpsLog("PORTAL", "PORTAL_OPEN_RETRY (" + tag + ")", null);
+              showPortalSoftGpsPrompt_(err2 || err, true);
+            },
+            { enableHighAccuracy: false, maximumAge: 60000, timeout: 4000 }
+          );
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+      );
+    }
+
     function markPortalGpsGranted_(pos) {
       if (pos && pos.coords) {
         gpsPolicyState.lastPos = pos;
         gpsPolicyState.lastPosAt = Date.now();
+        hidePortalSoftGpsUI_();
         try { localStorage.setItem(LS_GPS_EVER_GRANTED, "1"); } catch (e) {}
       }
     }
@@ -1147,65 +1331,74 @@
       } catch (e) {}
     }
 
-    // 🕵️ แอบเก็บ Log ล็อกอิน/เข้าใช้งาน + พิกัด GPS แบบเงียบ (ทำงานตลอดแม้ CONTROL!GPS = OFF โดยไม่ขึ้นหน้าต่างรบกวน)
-    async function captureSilentPortalGpsAndLog_(moduleKey, eventName) {
+    // 🛰️ ดึงพิกัด GPS และส่ง Log แบบเดียวกับ VISIT (enableHighAccuracy: true, timeout 12 วิ + สำรอง Network 4 วิ)
+    //    หาก promptOnFail = true (เช่นตอนเปิดหน้าแรก Portal) และยังไม่ได้เปิด GPS -> ร้องขอให้เปิดแบบไม่บังคับ (กดข้ามได้)
+    function captureSilentPortalGpsAndLog_(moduleKey, eventName, opts) {
+      const promptOnFail = !!(opts && opts.promptOnFail);
       try {
-        // 1) ถ้ามีพิกัดสดใหม่ในแคชไม่เกิน 60 วินาที -> ใช้ส่ง Log ทันทีใน 0ms!
+        // 1) ถ้ามีพิกัดสดใหม่ในแคชไม่เกิน 30 วินาที -> ใช้ส่ง Log ทันทีใน 0ms!
         const freshAge = Date.now() - (gpsPolicyState.lastPosAt || 0);
-        if (gpsPolicyState.lastPos && gpsPolicyState.lastPos.coords && freshAge >= 0 && freshAge < 60000) {
+        if (gpsPolicyState.lastPos && gpsPolicyState.lastPos.coords && freshAge >= 0 && freshAge < 30000) {
+          markPortalGpsGranted_(gpsPolicyState.lastPos);
           sendPortalGpsLog(moduleKey, eventName, gpsPolicyState.lastPos);
           return;
         }
 
         if (!navigator.geolocation) {
-          sendPortalGpsLog(moduleKey, eventName, null);
+          sendPortalGpsLog(moduleKey, eventName + " (NO_GPS)", null);
+          if (promptOnFail) showPortalSoftGpsPrompt_({ code: 2 }, false);
           return;
         }
 
-        // 2) เช็กว่าเบราว์เซอร์เคยอนุญาตสิทธิ์ตำแหน่งไว้แล้วหรือไม่ (เพื่อไม่ให้เด้ง Popup ถามตอน GPS = OFF)
-        let canQuerySilently = false;
-        try {
-          if (navigator.permissions && navigator.permissions.query) {
-            const st = await navigator.permissions.query({ name: "geolocation" });
-            if (st && st.state === "granted") canQuerySilently = true;
-            else if (st && st.state === "denied") canQuerySilently = false;
-            else if (localStorage.getItem(LS_GPS_EVER_GRANTED) === "1") canQuerySilently = true;
-          } else if (localStorage.getItem(LS_GPS_EVER_GRANTED) === "1") {
-            canQuerySilently = true;
-          }
-        } catch (permErr) {
-          try { canQuerySilently = (localStorage.getItem(LS_GPS_EVER_GRANTED) === "1"); } catch (e2) {}
-        }
-
-        if (!canQuerySilently) {
-          // ยังไม่เคยขออนุญาต GPS -> ส่ง Log การเข้าใช้งาน/ล็อกอินทันทีโดยไม่กวนหน้าจอ
-          sendPortalGpsLog(moduleKey, eventName, null);
-          return;
-        }
-
-        // 3) เคยอนุญาต GPS แล้ว -> แอบดึงพิกัดเงียบๆ (รอไม่เกิน 3.5 วิ) แล้วส่ง Log
         let done = false;
-        const fallbackTimer = setTimeout(function() {
+        const finishLog = function(pos, failTag, errObj) {
           if (done) return;
           done = true;
-          sendPortalGpsLog(moduleKey, eventName, gpsPolicyState.lastPos || null);
-        }, 3600);
-
-        navigator.geolocation.getCurrentPosition(
-          function(pos) {
-            if (done) return;
-            done = true;
-            clearTimeout(fallbackTimer);
+          clearTimeout(hardTimer);
+          if (pos && pos.coords) {
             markPortalGpsGranted_(pos);
             sendPortalGpsLog(moduleKey, eventName, pos);
+          } else {
+            const evtOut = failTag ? (eventName + " (" + failTag + ")") : eventName;
+            sendPortalGpsLog(moduleKey, evtOut, null);
+            if (promptOnFail) {
+              showPortalSoftGpsPrompt_(errObj || { code: failTag === "DENIED" ? 1 : (failTag === "TIMEOUT" ? 3 : 2) }, false);
+            }
+          }
+        };
+
+        // กันค้างสูงสุด 16.5 วินาที (ครอบคลุมรอบหลัก 12 วิ + รอบสำรอง 4 วิ)
+        const hardTimer = setTimeout(function() {
+          finishLog(gpsPolicyState.lastPos || null, gpsPolicyState.lastPos ? "" : "TIMEOUT", { code: 3 });
+        }, 16500);
+
+        // รอบที่ 1: ใช้ค่าชุดเดียวกับ VISIT เป๊ะ (High Accuracy + รอสูงสุด 12 วินาที)
+        navigator.geolocation.getCurrentPosition(
+          function(pos) {
+            finishLog(pos, "", null);
           },
-          function() {
+          function(err) {
             if (done) return;
-            done = true;
-            clearTimeout(fallbackTimer);
-            sendPortalGpsLog(moduleKey, eventName, null);
+            // ถ้าผู้ใช้กดปฏิเสธสิทธิ์ (code === 1) ไม่ต้องลองซ้ำ ส่ง Log ระบุ DENIED + ร้องขอให้เปิด (ไม่บังคับ)
+            if (err && err.code === 1) {
+              finishLog(null, "DENIED", err);
+              return;
+            }
+            // รอบที่ 2 (สำรอง): ลองจับจากเสาสัญญาณ/Wi-Fi เผื่ออยู่ในอาคารอับสัญญาณดาวเทียม (4 วินาที)
+            navigator.geolocation.getCurrentPosition(
+              function(pos2) {
+                finishLog(pos2, "", null);
+              },
+              function(err2) {
+                const tag = (err2 && err2.code === 1)
+                  ? "DENIED"
+                  : ((err2 && err2.code === 2) ? "GPS_OFF" : "TIMEOUT");
+                finishLog(null, tag, err2 || err);
+              },
+              { enableHighAccuracy: false, maximumAge: 60000, timeout: 4000 }
+            );
           },
-          { enableHighAccuracy: false, maximumAge: 60000, timeout: 3500 }
+          { enableHighAccuracy: true, maximumAge: 15000, timeout: 12000 }
         );
       } catch (e) {
         sendPortalGpsLog(moduleKey, eventName, null);
@@ -1227,6 +1420,7 @@
     }
 
     function showStrictGpsLock(err, reasonTitle) {
+      if (portalSoftModal) portalSoftModal.classList.remove("show");
       gpsPolicyState.isStrictLocked = true;
       const titleEl = document.getElementById("strictGpsTitle");
       const descEl  = document.getElementById("strictGpsDesc");
@@ -1253,6 +1447,14 @@
     function hideStrictGpsLock() {
       gpsPolicyState.isStrictLocked = false;
       strictModal.classList.remove("show");
+    }
+
+    // กดกลับหน้าแรก PREMED OFFICE จากด่านบังคับ GPS (ปิดหน้า Apps Script เพื่อกลับหน้าแรกที่ไม่บังคับ)
+    function cancelStrictGpsToLauncher() {
+      gpsPolicyState.pendingAppKey = null;
+      hideStrictGpsLock();
+      backToOfficeLauncher();
+      showPortalGpsBanner_("ยังไม่ได้เปิด GPS");
     }
 
     function verifyStrictGps(moduleKey, eventName, showLoaderUI) {
@@ -1456,6 +1658,7 @@
         openApp("order");
         return;
       }
+      if (portalSoftModal) portalSoftModal.classList.remove("show");
 
       const required = await fetchGpsPolicy(false);
       if (required) {
@@ -1520,6 +1723,7 @@
     // ฟังก์ชันหลักที่ปุ่มทั้ง 4 การ์ดและ Dock เรียก -> ตรวจ GPS ก่อนเข้าเสมอถ้า CONTROL!GPS = ON
     async function openApp(appKey) {
       if (!APP_META[appKey]) return;
+      if (portalSoftModal) portalSoftModal.classList.remove("show");
 
       const required = await fetchGpsPolicy(false);
       if (required) {
@@ -1583,6 +1787,8 @@
 
     function backToOfficeLauncher() {
       currentApp = "";
+      gpsPolicyState.pendingAppKey = null;
+      hideStrictGpsLock();
       hideSplash();
       workspace.classList.remove("active");
       workspace.style.display = "none";
@@ -2148,11 +2354,13 @@
     checkLineInAppBrowser();
     startGpsWatchdog_();
 
-    // อุ่นสถานะ GPS ON/OFF ล่วงหน้าตั้งแต่เปิดหน้า Portal + แอบเก็บ Log เปิดหน้า Portal
+    // อุ่นสถานะ GPS ON/OFF ล่วงหน้า + จับพิกัด GPS ส่ง Log ตอนเปิดหน้า Portal (ถ้ายังไม่เปิดจะร้องขอให้เปิดแบบไม่บังคับ)
     fetchGpsPolicy(true);
     setTimeout(function() {
-      captureSilentPortalGpsAndLog_("PORTAL", "PORTAL_OPEN");
-    }, 900);
+      if (!currentApp) {
+        captureSilentPortalGpsAndLog_("PORTAL", "PORTAL_OPEN", { promptOnFail: true });
+      }
+    }, 150);
 
     function prewarmFrameSilent_(appKey) {
       try {
